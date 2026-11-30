@@ -1,26 +1,26 @@
-import React from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import SEO from './components/SEO';
 
-//Import Core UI and Bootstrap
+//Import Core UI (it already ships Bootstrap's grid, reboot and utilities)
 import '@coreui/coreui/dist/css/coreui.min.css';
-import 'bootstrap/dist/css/bootstrap.min.css';
 
-//Import Global Styles
+//Import Global Styles (after the frameworks so tokens win)
 import './css/global.css';
 
 //Import Components
 import Header from './components/Header';
 import TopFold from './components/TopFold';
-import Services from './components/Services';
-import Projects from './components/Projects';
-import Experience from './components/Experience';
-import Skills from './components/Skills';
-import Clients from './components/Clients';
-import News from './components/News';
-import Contact from './components/Contact';
 import Footer from './components/Footer';
-import ProjectDetails from './components/ProjectDetails';
+import useScrollReveal from './hooks/useScrollReveal';
+
+// Everything below the hero is its own chunk so the hero paints first on slow phones.
+// The download starts right away (in parallel with the first render), not on demand.
+const homeSectionsChunk = import('./components/HomeSections');
+const HomeSections = lazy(() => homeSectionsChunk);
+
+// The project page is its own route — loaded only when visited
+const ProjectDetails = lazy(() => import('./components/ProjectDetails'));
 
 const getBasename = () => {
   const publicUrl = process.env.PUBLIC_URL || '/';
@@ -33,19 +33,59 @@ const getBasename = () => {
   }
 };
 
+/**
+ * Mount the below-the-fold sections once the hero has painted and the browser is
+ * idle, so building them never competes with the hero's first paint. Visitors
+ * landing mid-page (a #hash link or restored scroll) get them immediately.
+ */
+function useAfterFirstPaint(delay = 700) {
+  const [ready, setReady] = useState(() => {
+    // reload / back-forward: the browser will restore a scroll position, so the
+    // full page height must be there right away
+    const nav = performance.getEntriesByType?.('navigation')[0];
+    const restoring = nav && (nav.type === 'reload' || nav.type === 'back_forward');
+    return restoring || window.location.hash.length > 1 || window.scrollY > 0;
+  });
+  useEffect(() => {
+    if (ready) return undefined;
+    let idleId;
+    const timer = setTimeout(() => {
+      if ('requestIdleCallback' in window) {
+        idleId = window.requestIdleCallback(() => setReady(true), { timeout: 600 });
+      } else {
+        setReady(true);
+      }
+    }, delay);
+    // any scroll or key before then means the visitor wants the page now
+    const now = () => setReady(true);
+    window.addEventListener('scroll', now, { passive: true, once: true });
+    window.addEventListener('keydown', now, { once: true });
+    return () => {
+      clearTimeout(timer);
+      if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+      window.removeEventListener('scroll', now);
+      window.removeEventListener('keydown', now);
+    };
+  }, [ready, delay]);
+  return ready;
+}
+
 function App() {
   const basename = getBasename();
+  const showRest = useAfterFirstPaint();
+  useScrollReveal();
 
   return (
     <Router basename={basename}>
-      <div>
-        <Header />
-        
+      <div className="scroll-progress" aria-hidden="true" />
+      <Header />
+
+      <main>
         <Routes>
           {/* Home Route */}
           <Route path="/" element={
             <>
-              <SEO 
+              <SEO
                 title="Christian Villareal | Frontend Developer & UI/UX Designer"
                 description="Frontend Developer specializing in modern web apps. View my projects in web design, development, and UX/UI. Based in Cebu, Philippines."
                 keywords="React developer, frontend portfolio, web developer, UI/UX designer, JavaScript, Philippines, Christian Villareal"
@@ -53,58 +93,23 @@ function App() {
                 type="website"
               />
 
-              {/* Home Section - matches Header nav "Home" */}
-              <section id="home">
-                <TopFold />
-              </section>
-              
-              <section id='gradient'>
-                {/* Services Section - matches Header nav "Services" and Footer nav "Services" */}
-                <section id="services">
-                  <Services />
-                </section>
-                
-                {/* Projects/Works Section - matches Header nav "Projects" and Footer nav "Works" */}
-                <section id="projects">
-                  <Projects />
-                </section>
-                
-                {/* Experience Section - matches Footer nav "Experience" */}
-                <section id="experience">
-                  <Experience />
-                </section>
-                
-                {/* Skills Section - matches Footer nav "Skills" */}
-                <section id="skills">
-                  <Skills />
-                </section>
-              </section>
-
-              <section id='gradient2'>
-                {/* Clients Section - matches Header nav "Clients" */}
-                <section id="clients">
-                  <Clients />
-                </section>
-                
-                {/* News/Blog Section - matches Footer nav "Blog" */}
-                <section id="news">
-                  <News />
-                </section>
-              </section>
-
-              {/* Contact Section - matches Header nav "Contact Us" */}
-              <section id="contact">
-                <Contact />
-              </section>
+              <section id="home"><TopFold /></section>
+              {/* the rest of the story (see HomeSections) */}
+              <Suspense fallback={<div style={{ minHeight: '100vh' }} />}>
+                {showRest ? <HomeSections /> : <div style={{ minHeight: '100vh' }} />}
+              </Suspense>
             </>
           } />
-          
+
           {/* Project Details Route */}
-          <Route path="/project/:id" element={<ProjectDetails />} />
+          <Route
+            path="/project/:id"
+            element={<Suspense fallback={<div style={{ minHeight: '100vh' }} />}><ProjectDetails /></Suspense>}
+          />
         </Routes>
-        
-        <Footer />
-      </div>
+      </main>
+
+      <Footer />
     </Router>
   );
 }

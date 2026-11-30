@@ -1,131 +1,138 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { CNavbar, CNavbarBrand, CNavbarNav, CNavItem, CNavbarToggler, CCollapse, CContainer } from '@coreui/react';
 import CustomButton from './CustomButton';
-import { ArrowRightIcon } from '@heroicons/react/24/solid';
-
-// IMPORT STYLES
-import '@coreui/coreui/dist/css/coreui.min.css';
+import { ArrowUpRightIcon } from '@heroicons/react/24/solid';
+import { scrollToSection as scrollToElement } from '../utils/cta';
+import clientInfo from '../data/clientInfo';
 import styles from '../css/Header.module.css';
+
+const navItems = [
+  // follows the page's story order
+  { name: 'Home', id: 'home' },
+  { name: 'Work', id: 'projects' },
+  { name: 'Experience', id: 'experience' },
+  { name: 'Services', id: 'services' },
+  ...(clientInfo.testimonials.length ? [{ name: 'Testimonials', id: 'clients' }] : []),
+  { name: 'FAQ', id: 'faq' },
+  { name: 'Contact', id: 'contact' },
+];
 
 function Header() {
   const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const navigate = useNavigate();
   const location = useLocation();
 
-  const toggle = () => setIsOpen(!isOpen);
-
-  // Check if we're on the home page
   const isHomePage = location.pathname === '/';
+
+  // Compact header once the page scrolls
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Track which section is in view
   useEffect(() => {
     if (!isHomePage) {
       setActiveSection('');
-      return;
+      return undefined;
     }
-
-    const sections = ['home', 'services', 'projects', 'clients', 'contact'];
-    const sectionElements = sections.map(id => document.getElementById(id));
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveSection(entry.target.id);
-          }
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
         });
       },
-      {
-        root: null,
-        rootMargin: '-50% 0px -50% 0px', // Trigger when section is in middle of viewport
-        threshold: 0
-      }
+      { rootMargin: '-50% 0px -50% 0px', threshold: 0 }
     );
 
-    sectionElements.forEach(section => {
-      if (section) observer.observe(section);
-    });
+    // sections below the hero arrive in a later chunk — observe each one as it appears
+    const watched = new Set();
+    const watchSections = () => {
+      navItems.forEach(({ id }) => {
+        const el = document.getElementById(id);
+        if (el && !watched.has(el)) {
+          watched.add(el);
+          observer.observe(el);
+        }
+      });
+      if (watched.size === navItems.length) domObserver.disconnect();
+    };
+    const domObserver = new MutationObserver(watchSections);
+    domObserver.observe(document.body, { childList: true, subtree: true });
+    watchSections();
 
     return () => {
-      sectionElements.forEach(section => {
-        if (section) observer.unobserve(section);
-      });
+      observer.disconnect();
+      domObserver.disconnect();
     };
   }, [isHomePage]);
 
-  // Scroll to section or navigate and then scroll
+  // Scroll to section or navigate home first
   const scrollToSection = (sectionId) => {
-    if (isHomePage) {
-      // If on home page, just scroll
-      const section = document.getElementById(sectionId);
-      if (section) {
-        section.scrollIntoView({ behavior: 'smooth' });
-      }
+    const go = () => {
+      scrollToElement(sectionId);
       setActiveSection(sectionId);
+    };
+
+    if (isHomePage) {
+      go();
     } else {
-      // If on another page, navigate to home page first
       navigate('/');
-      // Wait for navigation to complete then scroll
-      setTimeout(() => {
-        const section = document.getElementById(sectionId);
-        if (section) {
-          section.scrollIntoView({ behavior: 'smooth' });
-        }
-        setActiveSection(sectionId);
-      }, 100);
+      setTimeout(go, 100);
     }
-    setIsOpen(false); // Close mobile menu after clicking
+    setIsOpen(false);
   };
 
-  const navItems = [
-    { name: 'Home', id: 'home' },
-    { name: 'Services', id: 'services' },
-    { name: 'Projects', id: 'projects' },
-    { name: 'Clients', id: 'clients' },
-    { name: 'Contact Us', id: 'contact' }
-  ];
-
   return (
-    <CNavbar expand="lg" className={`${styles.customNav}`}>
-      <CContainer>
-        <CNavbarBrand 
-          onClick={(e) => { 
-            e.preventDefault(); 
-            scrollToSection('home'); 
-          }}
-          style={{ cursor: 'pointer' }}
+    <header className={`${styles.header} ${scrolled ? styles.scrolled : ''}`}>
+      <nav className={styles.nav} aria-label="Main">
+        <button
+          type="button"
+          className={styles.brand}
+          onClick={() => scrollToSection('home')}
+          aria-label="Christian Villareal — back to top"
         >
-          <img src={`${process.env.PUBLIC_URL}/images/logo.png`} alt="Logo" width={178} height={57} />
-        </CNavbarBrand>
-        <CNavbarToggler onClick={toggle} aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-          <span className="navbar-toggler-icon"></span>
-        </CNavbarToggler>
-        <CCollapse className="navbar-collapse my-auto" visible={isOpen} id="navbarNav">
-          <CNavbarNav className="ms-auto my-auto">
-            {navItems.map((item) => (
-              <CNavItem key={item.name}>
-                <button 
-                  onClick={() => scrollToSection(item.id)}
-                  className={`${styles.customLink} ${styles.navButton} ${activeSection === item.id ? styles.active : ''}`}
-                >
-                  {item.name}
-                  <span className={styles.activeIndicator}></span>
-                </button>
-              </CNavItem>
-            ))}
-            <CNavItem>
-              <CustomButton
-                text="Hire Me"
-                Icon={ArrowRightIcon}
-                onClick={() => scrollToSection('contact')}
-              />
-            </CNavItem>
-          </CNavbarNav>
-        </CCollapse>
-      </CContainer>
-    </CNavbar>
+          <img src={`${process.env.PUBLIC_URL}/images/logo-white.png`} alt="Christian Villareal" width={140} height={45} />
+        </button>
+
+        <ul className={`${styles.links} ${isOpen ? styles.open : ''}`}>
+          {navItems.map((item, i) => (
+            <li key={item.id} style={{ '--i': i }}>
+              <button
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className={`${styles.link} ${activeSection === item.id ? styles.active : ''}`}
+              >
+                {item.name}
+              </button>
+            </li>
+          ))}
+          <li className={styles.mobileCta} style={{ '--i': navItems.length }}>
+            <CustomButton text="Hire Me" Icon={ArrowUpRightIcon} onClick={() => scrollToSection('contact')} />
+          </li>
+        </ul>
+
+        <div className={styles.cta}>
+          <CustomButton text="Hire Me" Icon={ArrowUpRightIcon} onClick={() => scrollToSection('contact')} size="sm" />
+        </div>
+
+        <button
+          type="button"
+          className={`${styles.toggler} ${isOpen ? styles.togglerOpen : ''}`}
+          onClick={() => setIsOpen((v) => !v)}
+          aria-expanded={isOpen}
+          aria-label="Toggle navigation"
+        >
+          <span />
+          <span />
+        </button>
+      </nav>
+    </header>
   );
 }
 

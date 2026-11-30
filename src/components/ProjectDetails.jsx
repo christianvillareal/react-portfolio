@@ -31,10 +31,10 @@ const particleOptions = {
   fpsLimit: 60,
   particles: {
     color: {
-      value: '#3b82f6',
+      value: '#22d3ee',
     },
     links: {
-      color: '#3b82f6',
+      color: '#22d3ee',
       distance: 150,
       enable: true,
       opacity: 0.2,
@@ -54,7 +54,7 @@ const particleOptions = {
       density: {
         enable: true,
       },
-      value: 80,
+      value: 60,
     },
     opacity: {
       value: 0.5,
@@ -194,8 +194,9 @@ function ProjectDetails() {
 
   // Fetch project data
   useEffect(() => {
+    window.scrollTo(0, 0);
     setIsLoading(true);
-    
+
     client.getEntries({ content_type: 'cvProjects', 'sys.id': id })
       .then((response) => {
         if (response.items.length > 0) {
@@ -213,6 +214,10 @@ function ProjectDetails() {
             categories,
             images,
             date: item.fields.date || '',
+            // optional fields on the cvProjects content type
+            results: Array.isArray(item.fields.results) ? item.fields.results.filter(Boolean) : [],
+            liveUrl: item.fields.liveUrl || '',
+            client: item.fields.client || '',
           });
         }
         setIsLoading(false);
@@ -272,7 +277,7 @@ function ProjectDetails() {
           : `Check out ${project.title} - a project by Christian Villareal, React Developer and UI/UX Designer.`
         }
         keywords={`${project.categories?.join(', ') || 'project'}, portfolio, React, web design, development`}
-        image={project.images?.[0] || `${process.env.PUBLIC_URL}/images/og-image.png`}
+        image={project.images?.[0] || '/og-image.jpg'}
         url={`/project/${id}`}
         type="article"
       />
@@ -287,7 +292,7 @@ function ProjectDetails() {
             <button onClick={() => navigate(-1)} className={styles.backButton}>
               ← Back to Projects
             </button>
-            <div className={styles.heroContent}>
+            <div className={`reveal ${styles.heroContent}`} data-delay="1">
               <span className={styles.heroCategory}>
                 {project.categories[0]}
               </span>
@@ -301,6 +306,19 @@ function ProjectDetails() {
                   })}
                 </div>
               )}
+              {(project.client || project.liveUrl) && (
+                <div className={styles.heroExtras}>
+                  {project.client && <span className={styles.heroClient}>Client · {project.client}</span>}
+                  {project.liveUrl && (
+                    <a className={styles.liveLink} href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                      Visit live site
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M7 17L17 7M17 7H8M17 7V16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </CContainer>
         </div>
@@ -308,7 +326,7 @@ function ProjectDetails() {
 
       {/* Rest of the content - NO particles */}
       <CContainer>
-        <div className={styles.imageSliderSection}>
+        <div className={`reveal ${styles.imageSliderSection}`} data-anim="zoom">
           <Swiper
             ref={swiperRef}
             modules={[Navigation]}
@@ -371,18 +389,23 @@ function ProjectDetails() {
         <div className={styles.descriptionSection}>
           <CRow className="justify-content-center">
             <CCol lg={10}>
-              <div className={styles.descriptionCard}>
+              <div className={`reveal ${styles.descriptionCard}`}>
                 <div className={styles.descriptionHeader}>
-                  <span className={styles.descriptionIcon}>📖</span>
+                  <span className={styles.descriptionIcon}>{'// overview'}</span>
                   <h2>Project Overview</h2>
                 </div>
+                {project.results.length > 0 && (
+                  <ul className={styles.results} aria-label="Results">
+                    {project.results.map((r) => <li key={r}>{r}</li>)}
+                  </ul>
+                )}
                 <div className={styles.projectDescription}>
                   {/* Use rich text renderer instead of plain text */}
                   {documentToReactComponents(project.description, richTextOptions)}
                 </div>
                 
                 <div className={styles.techSection}>
-                  <h3>Technologies Used</h3>
+                  <h3>Categories &amp; stack</h3>
                   <div className={styles.tagsContainer}>
                     {project.categories.map((cat, idx) => (
                       <span key={idx} className={styles.tag}>{cat}</span>

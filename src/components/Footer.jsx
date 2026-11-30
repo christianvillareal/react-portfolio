@@ -1,85 +1,84 @@
-// Footer.jsx - Updated with route-aware navigation
+// Footer.jsx - route-aware navigation
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { CContainer, CRow, CCol } from '@coreui/react';
+import { CContainer } from '@coreui/react';
+import { scrollToSection as scrollToElement } from '../utils/cta';
+import SocialLinks from './ui/SocialLinks';
+import clientInfo from '../data/clientInfo';
 import styles from '../css/Footer.module.css';
+
+const navLinks = [
+  // follows the page's story order
+  { name: 'Work', id: 'projects' },
+  { name: 'Mobile', id: 'mobile' },
+  { name: 'Experience', id: 'experience' },
+  { name: 'Skills', id: 'skills' },
+  { name: 'Reading', id: 'news' },
+  { name: 'Services', id: 'services' },
+  { name: 'Testimonials', id: 'clients' },
+  { name: 'FAQ', id: 'faq' },
+  { name: 'Contact', id: 'contact' },
+].filter((l) => l.id !== 'clients' || clientInfo.testimonials.length);
 
 function Footer() {
   const currentYear = new Date().getFullYear();
   const navigate = useNavigate();
   const location = useLocation();
-  
-  // Check if we're on the home page
   const isHomePage = location.pathname === '/';
 
   const scrollToSection = (sectionId) => {
+    const go = () => scrollToElement(sectionId);
     if (isHomePage) {
-      // If on home page, just scroll
-      const section = document.getElementById(sectionId);
-      if (section) {
-        section.scrollIntoView({ behavior: 'smooth' });
-      }
+      go();
     } else {
-      // If on another page, navigate to home page first
       navigate('/');
-      // Wait for navigation to complete then scroll
-      setTimeout(() => {
-        const section = document.getElementById(sectionId);
-        if (section) {
-          section.scrollIntoView({ behavior: 'smooth' });
-        }
-      }, 100);
+      setTimeout(go, 100);
     }
   };
 
-  const navLinks = [
-    { name: 'Services', id: 'services' },
-    { name: 'Works', id: 'projects' },
-    { name: 'Skills', id: 'skills' },
-    { name: 'Experience', id: 'experience' },
-    { name: 'Blog', id: 'news' }
-  ];
-
   return (
     <footer className={styles.footer}>
-      <CContainer>
-        <CRow className="align-items-center gy-4">
-          {/* Left Column - Name */}
-          <CCol lg={12} md={12} className="text-center">
-            <img 
-              src={`${process.env.PUBLIC_URL}/images/logo-white.png`} 
-              alt="Logo" 
-              width={178} 
-              height={57}
+      <div className="grid-bg" aria-hidden="true" />
+      <CContainer className={styles.inner}>
+        <div className={styles.top}>
+          <div className="reveal">
+            <img
+              src={`${process.env.PUBLIC_URL}/images/logo-white.png`}
+              alt="Christian Villareal"
+              width={150}
+              height={48}
+              className={styles.logo}
               onClick={() => scrollToSection('home')}
-              style={{ cursor: 'pointer' }}
             />
-          </CCol>
-
-          {/* Center Column - Navigation Links */}
-          <CCol lg={12} md={12}>
-            <div className={styles.footerNav}>
-              {navLinks.map((link, index) => (
-                <React.Fragment key={link.name}>
-                  <button 
-                    onClick={() => scrollToSection(link.id)}
-                    className={styles.navLink}
-                  >
-                    {link.name}
-                  </button>
-                  {index < navLinks.length - 1 && <span className={styles.dot}>.</span>}
-                </React.Fragment>
-              ))}
-            </div>
-          </CCol>
-
-          {/* Right Column - Copyright */}
-          <CCol lg={12} md={12} className="text-center">
-            <p className={styles.copyright}>
-              © {currentYear} All Rights Reserved
+            <p className={styles.tagline}>
+              Front-end developer &amp; UI/UX designer crafting fast, clean and honest web experiences.
             </p>
-          </CCol>
-        </CRow>
+            <SocialLinks className={styles.socials} linkClassName={styles.socialLink} />
+          </div>
+
+          <nav className={`reveal ${styles.nav}`} data-delay="1" aria-label="Footer">
+            {navLinks.map((link) => (
+              <button key={link.id} type="button" onClick={() => scrollToSection(link.id)} className={styles.navLink}>
+                {link.name}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <p className={`reveal ${styles.bigText}`} data-anim="blur" aria-hidden="true">
+          Christian Villareal
+        </p>
+
+        <div className={styles.bottom}>
+          <span>© {currentYear} Christian Villareal. All rights reserved.</span>
+          <span className={styles.built}>Built with React · Designed in Cebu</span>
+          <button type="button" className={styles.toTop} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            Back to top
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
       </CContainer>
     </footer>
   );

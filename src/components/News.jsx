@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { CContainer, CRow, CCol } from '@coreui/react';
+import { CContainer } from '@coreui/react';
+import SectionHeading from './ui/SectionHeading';
 import styles from '../css/News.module.css';
 
 // Import Swiper for slider functionality
@@ -20,7 +21,7 @@ const ArrowIcon = () => (
     xmlns="http://www.w3.org/2000/svg"
   >
     <path 
-      d="M5 12H19M19 12L13 6M19 12L13 18" 
+      d="M7 17L17 7M17 7H8M17 7V16" 
       stroke="currentColor" 
       strokeWidth="2" 
       strokeLinecap="round" 
@@ -160,6 +161,10 @@ const getDemoNews = () => [
 function News() {
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
+  // phone controls under the slider
+  const [swiper, setSwiper] = useState(null);
+  const [slide, setSlide] = useState({ index: 0, start: true, end: false });
+  const syncSlide = (sw) => setSlide({ index: sw.activeIndex, start: sw.isBeginning, end: sw.isEnd });
 
   const fetchNewsFromAPI = useCallback(async () => {
     setLoading(true);
@@ -248,127 +253,114 @@ function News() {
     fetchNewsFromAPI();
   }, [fetchNewsFromAPI]);
 
-  if (loading) {
-    return (
-      <section id="news" className={styles.newsSection}>
-        <CContainer>
-          <CRow>
-            <CCol md={12}>
-              <h1 className={styles.title}>Latest News & Blogs</h1>
-              <h4 className={styles.subtitle}>
-                Explore our recent articles and news to keep informed about new developments, 
-                expert opinions, and innovative solutions.
-              </h4>
-            </CCol>
-          </CRow>
-          <div className={styles.sliderContainer}>
-            <div className={styles.skeletonGrid}>
-              {[1, 2, 3].map((item) => (
-                <NewsSkeleton key={item} />
-              ))}
-            </div>
-          </div>
-        </CContainer>
-      </section>
-    );
-  }
-
   return (
-    <section id="news" className={styles.newsSection}>
-      <CContainer>
-        {/* Header Section */}
-        <CRow>
-          <CCol md={12}>
-            <h1 className={styles.title}>Latest News & Blogs</h1>
-            <h4 className={styles.subtitle}>
-              Explore our recent articles and news to keep informed about new developments, 
-              expert opinions, and innovative solutions.
-            </h4>
-          </CCol>
-        </CRow>
-
-        {/* Slider Container with arrows at bottom right */}
-        <div className={styles.sliderContainer}>
-          <Swiper
-            modules={[Navigation, Autoplay]}
-            spaceBetween={24}
-            slidesPerView={1}
-            navigation={{
-              nextEl: '.swiper-button-next-custom',
-              prevEl: '.swiper-button-prev-custom',
-            }}
-            autoplay={{
-              delay: 5000,
-              disableOnInteraction: false,
-            }}
-            breakpoints={{
-              640: {
-                slidesPerView: 2,
-                spaceBetween: 16,
-              },
-              768: {
-                slidesPerView: 2,
-                spaceBetween: 20,
-              },
-              992: {
-                slidesPerView: 3,
-                spaceBetween: 24,
-              },
-            }}
-            className={styles.newsSlider}
-          >
-            {news.map((item, index) => (
-              <SwiperSlide key={item.id}>
-                <div className={styles.newsCard}>
-                  <div className={styles.newsImageWrapper}>
-                    <img 
-                      src={item.imageSrc} 
-                      alt={item.imageAlt}
-                      className={styles.newsImage}
-                      onError={(e) => {
-                        // Use different fallback based on index
-                        e.target.src = getRandomFallbackImage(index + 100);
-                      }}
-                    />
-                    <div className={styles.dateBadge}>
-                      {item.date}
-                    </div>
-                    {item.source && <div className={styles.sourceBadge}>{item.source}</div>}
-                  </div>
-                  <div className={styles.newsContent}>
-                    <h3 className={styles.newsTitle}>{item.title}</h3>
-                    <p className={styles.newsDescription}>{item.description}</p>
-                    <a 
-                      href={item.link} 
-                      className={styles.readMoreLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      read more ...
-                      <ArrowIcon />
-                    </a>
-                  </div>
-                </div>
-              </SwiperSlide>
-            ))}
-          </Swiper>
-          
-          {/* Custom Navigation Arrows - Bottom Right */}
-          <div className={styles.customNavigation}>
-            <div className="swiper-button-prev-custom">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-            <div className="swiper-button-next-custom">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M9 18L15 12L9 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-          </div>
+    <CContainer>
+      <SectionHeading
+        index="04"
+        eyebrow="Always learning"
+        title="What I'm"
+        highlight="reading"
+        subtitle="The web moves fast. These are the articles keeping me sharp on new tools, trends and ideas."
+      >
+        <div className={styles.navigation}>
+          <button type="button" className={`news-prev ${styles.navBtn}`} aria-label="Previous articles">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <button type="button" className={`news-next ${styles.navBtn}`} aria-label="Next articles">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M9 18L15 12L9 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
         </div>
-      </CContainer>
-    </section>
+      </SectionHeading>
+
+      {loading ? (
+        <div className={styles.skeletonGrid}>
+          {[1, 2, 3].map((item) => (
+            <NewsSkeleton key={item} />
+          ))}
+        </div>
+      ) : (
+        <Swiper
+          modules={[Navigation, Autoplay]}
+          spaceBetween={16}
+          slidesPerView={1.1}
+          navigation={{ nextEl: '.news-next', prevEl: '.news-prev' }}
+          autoplay={{ delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+          breakpoints={{
+            640: { slidesPerView: 2, spaceBetween: 16 },
+            992: { slidesPerView: 3, spaceBetween: 20 },
+          }}
+          className={styles.slider}
+          onSwiper={(sw) => { setSwiper(sw); syncSlide(sw); }}
+          onSlideChange={syncSlide}
+          onResize={syncSlide}
+        >
+          {news.map((item, index) => (
+            <SwiperSlide key={item.id} className={styles.slide}>
+              <a
+                href={item.link}
+                className={`reveal card-glass spot ${styles.card}`}
+                data-delay={(index % 3) + 1}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div className={styles.imageWrapper}>
+                  <img
+                    src={item.imageSrc}
+                    alt={item.imageAlt}
+                    className={styles.image}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.target.src = getRandomFallbackImage(index + 100);
+                    }}
+                  />
+                  {item.source && <span className={styles.source}>{item.source}</span>}
+                </div>
+                <div className={styles.content}>
+                  <span className={styles.date}>{item.date}</span>
+                  <h3 className={styles.title}>{item.title}</h3>
+                  <p className={styles.description}>{item.description}</p>
+                  <span className={styles.readMore}>
+                    Read article
+                    <ArrowIcon />
+                  </span>
+                </div>
+              </a>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      )}
+
+      {/* phones: arrows + position right under the slider (the heading ones are hidden there) */}
+      {!loading && news.length > 1 && (
+        <div className={styles.controls}>
+          <button
+            type="button"
+            className={styles.navBtn}
+            onClick={() => swiper?.slidePrev()}
+            disabled={slide.start}
+            aria-label="Previous article"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <span className={styles.counter} aria-live="polite">
+            <b>{String(slide.index + 1).padStart(2, '0')}</b> / {String(news.length).padStart(2, '0')}
+          </span>
+          <button
+            type="button"
+            className={styles.navBtn}
+            onClick={() => swiper?.slideNext()}
+            disabled={slide.end}
+            aria-label="Next article"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 18L15 12L9 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+        </div>
+      )}
+    </CContainer>
   );
 }
 

@@ -5,7 +5,7 @@ function SEO({
   title = "Christian Villareal | React Developer Portfolio",
   description = "Frontend Developer specializing in modern web apps. View my projects in web design, development, and UX/UI.",
   keywords = "developer, frontend portfolio, web developer, UI/UX designer, JavaScript, Philippines",
-  image = `${process.env.PUBLIC_URL}/images/og-image.png`,
+  image = '/og-image.jpg', // path inside the site, or a full URL
   url = "https://christianvillareal.github.io/react-portfolio",
   type = "website",
   canonical = "",
@@ -13,7 +13,7 @@ function SEO({
 }) {
   const siteUrl = "https://christianvillareal.github.io/react-portfolio"; // CHANGE THIS TO YOUR URL
   const fullUrl = canonical || `${siteUrl}${url}`;
-  const fullImage = image.startsWith('http') ? image : `${siteUrl}${image}`;
+  const fullImage = image.startsWith('http') ? image : `${siteUrl}${image.startsWith('/') ? image : `/${image}`}`;
 
   return (
     <Helmet>
@@ -50,7 +50,7 @@ function SEO({
             "image": "${fullImage}",
             "sameAs": [
               "https://github.com/christianvillareal",
-              "https://linkedin.com/in/christianvillareal1998"
+              "https://www.linkedin.com/in/christianvillareal1998"
             ],
             "address": {
               "@type": "PostalAddress",
