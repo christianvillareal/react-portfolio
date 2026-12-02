@@ -2,7 +2,7 @@
 // Render in production.
 export const API_URL = process.env.NODE_ENV === 'development'
   ? (process.env.REACT_APP_API_URL || 'http://localhost:5050') // portfolio-backend, run locally
-  : 'https://portfolio-backend.onrender.com';
+  : 'https://portfolio-backend-613d.onrender.com';
 
 /**
  * POST a form to /api/contact. Resolves on success, throws an Error with the
