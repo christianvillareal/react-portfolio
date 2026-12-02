@@ -79,22 +79,63 @@ body::before {
         var(--bg);
 }
 
+/* One vertical rhythm for every section (and the footer): desktop / tablet / phone */
+:root { --section-y: 96px; }
+@media (max-width: 768px) { :root { --section-y: 72px; } }
+@media (max-width: 575.98px) { :root { --section-y: 56px; } }
+
 .section {
     position: relative;
-    padding: 88px 0;
+    padding: var(--section-y) 0;
     overflow-x: clip; /* slider peeks must never widen the page */
 }
 
 html, body { overflow-x: clip; }
 
-@media (max-width: 768px) {
-    .section { padding: 60px 0; }
+/*
+ * Alternate band: every other section sits on a slightly lighter dark panel
+ * with hairline edges, a cyan → indigo glow line on top and a faint grid,
+ * so sections read as separate blocks while staying dark and techy.
+ */
+.section-alt {
+    position: relative;
+    background:
+        radial-gradient(70% 50% at 50% 0%, rgba(34, 211, 238, 0.06), transparent 70%),
+        radial-gradient(60% 50% at 100% 100%, rgba(129, 140, 248, 0.05), transparent 70%),
+        linear-gradient(180deg, #0c1018 0%, #0a0d14 100%);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
 }
 
-/* phones: one consistent, tighter rhythm between sections */
-@media (max-width: 575.98px) {
-    .section { padding: 36px 0; }
+.section-alt::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    width: min(760px, 80%);
+    height: 1px;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.7), rgba(129, 140, 248, 0.7), transparent);
+    pointer-events: none;
+    z-index: 1;
 }
+
+.section-alt::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+    background-position: center top;
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 20%, transparent 75%);
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 20%, transparent 75%);
+}
+
+/* keep section content above the grid layer */
+.section-alt > * { position: relative; z-index: 1; }
 
 .section-divider {
     height: 1px;

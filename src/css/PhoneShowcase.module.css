@@ -8,6 +8,8 @@
     height: 360vh; /* the slider glides between screens, so little free scroll is needed */
     /* trim the empty band the centered sticky stage leaves above / below its content */
     margin: -8vh 0 -12vh;
+    /* sit above the neighbouring section bands so the trimmed overlap never covers the phone */
+    z-index: 2;
     --ry: 200deg;
     --rx: 14deg;
     --rz: 0deg;

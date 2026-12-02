@@ -44,7 +44,7 @@ function Footer() {
         <div className={styles.top}>
           <div className="reveal">
             <img
-              src={`${process.env.PUBLIC_URL}/images/logo-white.png`}
+              src={`${process.env.PUBLIC_URL}/images/Logo/logo.svg`}
               alt="Christian Villareal"
               width={150}
               height={48}

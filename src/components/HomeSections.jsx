@@ -23,29 +23,40 @@ const News = lazy(() => import('./News'));
  * toolkit → always learning → how I can help → free review → trust → questions → let's talk
  * Section ids match Header + Footer navigation.
  */
+/*
+ * Sections in page order. Every other one gets the lighter "section-alt" band
+ * (see global.css) so the page reads as distinct blocks; optional sections are
+ * filtered out first so the alternation never breaks.
+ * `padded: false` = scroll-driven showcases that manage their own spacing.
+ */
+const SECTIONS = [
+  { id: 'showcase', label: 'What I build', padded: false, content: <LaptopShowcase /> },
+  { id: 'projects', content: <><Projects /><Brands /></> },
+  { id: 'mobile', label: 'Mobile games and apps', padded: false, content: <PhoneShowcase /> },
+  { id: 'experience', content: <Experience /> },
+  { id: 'skills', content: <Skills /> },
+  {
+    id: 'news',
+    content: <Suspense fallback={<div style={{ minHeight: 640 }} />}><News /></Suspense>,
+  },
+  { id: 'services', content: <Services /> },
+  { id: 'review', label: 'Free website review', show: !!clientInfo.freeReview?.enabled, content: <FreeReview /> },
+  { id: 'clients', show: clientInfo.testimonials.length > 0, content: <Clients /> },
+  { id: 'faq', content: <Faq /> },
+  { id: 'contact', content: <Contact /> },
+];
+
 function HomeSections() {
   return (
     <>
-      <section id="showcase" aria-label="What I build"><LaptopShowcase /></section>
-      <section id="projects" className="section">
-        <Projects />
-        <Brands />
-      </section>
-      <section id="mobile" aria-label="Mobile games and apps"><PhoneShowcase /></section>
-      <section id="experience" className="section"><Experience /></section>
-      <section id="skills" className="section"><Skills /></section>
-      <section id="news" className="section">
-        <Suspense fallback={<div style={{ minHeight: 640 }} />}><News /></Suspense>
-      </section>
-      <section id="services" className="section"><Services /></section>
-      {clientInfo.freeReview?.enabled && (
-        <section id="review" className="section" aria-label="Free website review"><FreeReview /></section>
-      )}
-      {clientInfo.testimonials.length > 0 && (
-        <section id="clients" className="section"><Clients /></section>
-      )}
-      <section id="faq" className="section"><Faq /></section>
-      <section id="contact" className="section"><Contact /></section>
+      {SECTIONS.filter((s) => s.show !== false).map((s, i) => {
+        const classes = [s.padded === false ? '' : 'section', i % 2 ? 'section-alt' : ''].filter(Boolean).join(' ');
+        return (
+          <section key={s.id} id={s.id} className={classes || undefined} aria-label={s.label}>
+            {s.content}
+          </section>
+        );
+      })}
     </>
   );
 }

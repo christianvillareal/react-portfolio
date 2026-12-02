@@ -154,17 +154,12 @@ function SceneBrand() {
   return (
     <div className={styles.sceneBrand}>
       <div className={styles.logoCard}>
-        <svg viewBox="0 0 120 120" className={styles.logoMark} aria-hidden="true">
-          <defs>
-            <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop stopColor="#22d3ee" />
-              <stop offset=".55" stopColor="#818cf8" />
-              <stop offset="1" stopColor="#c084fc" />
-            </linearGradient>
-          </defs>
-          <rect x="6" y="6" width="108" height="108" rx="30" pathLength="1" />
-          <path d="M54 40 A22 22 0 1 0 54 80" pathLength="1" />
-          <path d="M62 40 L74 80 L86 40" pathLength="1" />
+        {/* the round CV mark, traced from CV Logo.ai */}
+        <svg viewBox="0 0 145.2 145.2" className={styles.logoMark} role="img" aria-label="Christian Villareal logo">
+          <path
+            fillRule="evenodd"
+            d="M72.6 7.73C36.83 7.73 7.73 36.83 7.73 72.6C7.73 108.37 36.83 137.48 72.6 137.48C108.37 137.48 137.47 108.37 137.47 72.6C137.47 36.83 108.37 7.73 72.6 7.73M72.6 144.2C33.12 144.2 1 112.08 1 72.6C1 33.12 33.12 1 72.6 1C112.08 1 144.2 33.12 144.2 72.6C144.2 112.08 112.08 144.2 72.6 144.2M108.96 45.21L72.62 108.15L68.01 100.17L72.83 91.57L77.25 83.69L98.84 45.21L89.78 45.21L68.26 83.69L63.86 91.57L63.46 92.28L58.99 100.28L63.53 108.16L68.07 116.03L72.62 123.91L95.84 83.69L118.05 45.21ZM81.99 45.21L72.85 45.21L54.42 76.7L40.78 53.09L51.4 53.09L52.46 51.24L55.93 45.23L55.93 45.21L27.15 45.21L54.41 92.44L54.43 92.4L58.96 84.55L59.46 83.69Z"
+          />
         </svg>
         <span className={styles.brandName}>Studio Mark</span>
       </div>

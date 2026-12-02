@@ -97,7 +97,7 @@ function Header() {
           onClick={() => scrollToSection('home')}
           aria-label="Christian Villareal — back to top"
         >
-          <img src={`${process.env.PUBLIC_URL}/images/logo-white.png`} alt="Christian Villareal" width={140} height={45} />
+          <img src={`${process.env.PUBLIC_URL}/images/Logo/logo.svg`} alt="Christian Villareal" width={140} height={45} />
         </button>
 
         <ul className={`${styles.links} ${isOpen ? styles.open : ''}`}>
