@@ -600,42 +600,31 @@
 .stat:global(.in) .statBars span { transform: scaleY(1); }
 .stat:hover .statBars span { opacity: .85; }
 
-/* ---- clients: avatar stack ---- */
-.statAvatars {
+/* ---- reply time: 24 hourly ticks ---- */
+.statHours { margin-top: auto; }
+
+.hoursTrack {
     display: flex;
-    align-items: center;
-    margin-top: auto;
-    padding-left: 8px;
+    align-items: flex-end;
+    gap: 3px;
+    height: 16px;
 }
 
-.statAvatars img,
-.avatarMore {
-    width: 34px;
-    height: 34px;
-    margin-left: -8px;
-    border-radius: 50%;
-    border: 2px solid #0c1017;
-    object-fit: cover;
-    opacity: 0;
-    transform: translateX(-8px) scale(.8);
-    transition: opacity .5s var(--ease), transform .5s var(--ease);
-    transition-delay: calc(.35s + var(--i) * 90ms);
+.hoursTrack span {
+    flex: 1;
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(34, 211, 238, .9), rgba(129, 140, 248, .5));
+    opacity: .14;
+    transform: scaleY(.5);
+    transform-origin: 50% 100%;
+    transition: opacity .35s var(--ease), transform .35s var(--ease);
+    transition-delay: calc(.3s + var(--i) * 35ms);
 }
 
-.avatarMore {
-    display: grid;
-    place-items: center;
-    background: var(--gradient);
-    color: #05070a;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.stat:global(.in) .statAvatars img,
-.stat:global(.in) .avatarMore { opacity: 1; transform: none; }
-
-.stat:hover .statAvatars img { margin-left: -4px; }
+.stat:global(.in) .hoursTrack span { opacity: .55; transform: none; }
+.stat:global(.in) .hoursTrack span:last-child { opacity: 1; box-shadow: 0 0 10px rgba(34, 211, 238, .6); }
+.stat:hover .hoursTrack span { opacity: .85; }
 
 /* ---------- Marquee ---------- */
 .marquee {
@@ -718,11 +707,7 @@
     .tlLabels { margin-top: 6px; font-size: 9px; }
     .statBars { height: 22px; gap: 3px; }
     .statBars span { border-radius: 2px 2px 1px 1px; }
-    .statAvatars { padding-left: 6px; }
-    .statAvatars img,
-    .avatarMore { width: 22px; height: 22px; margin-left: -7px; border-width: 1.5px; }
-    .avatarMore { font-size: 8.5px; }
-    .stat:hover .statAvatars img { margin-left: -7px; }
+    .hoursTrack { gap: 1.5px; height: 12px; }
 
     .visual { width: 82%; }
     .review { width: 220px; right: -8%; bottom: -6%; }
@@ -752,16 +737,11 @@
 @media (prefers-reduced-motion: reduce) {
     .tlFill,
     .statBars span,
-    .statAvatars img,
-    .avatarMore { transition: none; transform: none; opacity: 1; }
+    .hoursTrack span { transition: none; transform: none; opacity: .55; }
     .statBars span:not(:last-child) { opacity: .55; }
 }
 
-/* very small phones: tighten the client avatar stack so it stays inside the card */
+/* very small phones */
 @media (max-width: 360px) {
-    .statAvatars { padding-left: 8px; }
-    .statAvatars img,
-    .avatarMore,
-    .stat:hover .statAvatars img { width: 20px; height: 20px; margin-left: -8px; }
     .statValue { font-size: 1.65rem; }
 }

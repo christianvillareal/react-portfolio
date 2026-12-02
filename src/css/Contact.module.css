@@ -88,11 +88,32 @@ a.infoItem:hover {
     word-break: break-word;
 }
 
+/* one clear primary action, two equal secondary ones under it */
 .quickActions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
-    margin-top: 22px;
+    margin-top: 24px;
+}
+
+.quickActions > button { justify-content: center; }
+.quickActions > button:first-child { grid-column: 1 / -1; padding-top: 16px; padding-bottom: 16px; }
+
+.socialRow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.socialLabel {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
 }
 
 /* ---------- Form ---------- */
@@ -251,8 +272,8 @@ a.infoItem:hover {
     .row { grid-template-columns: 1fr; gap: 0; }
     .infoValue { font-size: 14px; }
     /* full-width, thumb-sized buttons */
-    .quickActions { display: grid; grid-template-columns: 1fr; gap: 8px; }
-    .quickActions > * { width: 100%; justify-content: center; padding-left: 10px; padding-right: 10px; font-size: 13.5px; }
+    .quickActions { gap: 8px; }
+    .quickActions > * { padding-left: 10px; padding-right: 10px; font-size: 14px; }
 }
 
 /* local copies — CSS Modules scopes keyframe names */
@@ -263,7 +284,7 @@ a.infoItem:hover {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin: 22px 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
 }

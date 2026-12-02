@@ -7,6 +7,8 @@ import CustomButton from './CustomButton';
 import SocialLinks from './ui/SocialLinks';
 import clientInfo from '../data/clientInfo';
 import { PREFILL_EVENT, bookCall, openResume } from '../utils/cta';
+import { sendInquiry, spamFields, wakeBackend } from '../utils/api';
+import Honeypot from './ui/Honeypot';
 import styles from '../css/Contact.module.css';
 
 function Contact() {
@@ -23,6 +25,7 @@ function Contact() {
   const [submitStatus, setSubmitStatus] = useState({ type: '', message: '' });
   const [highlight, setHighlight] = useState(false);
   const formRef = useRef(null);
+  const openedAt = useRef(Date.now());
 
   // "Hire me" / service buttons elsewhere on the page pre-fill the form
   useEffect(() => {
@@ -53,10 +56,8 @@ function Contact() {
     };
   }, []);
 
-  // Determine which API URL to use based on environment
-  const API_URL = process.env.NODE_ENV === 'development' 
-    ? 'http://localhost:3001'  // Local backend for development
-    : 'https://portfolio-backend.onrender.com'; // Production backend on Render
+  // the backend may be asleep (Render free plan): start waking it as soon as this section mounts
+  useEffect(() => { wakeBackend(); }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -85,33 +86,20 @@ function Contact() {
     setSubmitStatus({ type: '', message: '' });
 
     try {
-      const response = await fetch(`${API_URL}/api/contact`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
+      await sendInquiry({ ...formData, ...spamFields(e.target, openedAt.current) });
+      setSubmitStatus({
+        type: 'success',
+        message: 'Thank you! Your message has been sent successfully. I\'ll get back to you soon.'
       });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setSubmitStatus({ 
-          type: 'success', 
-          message: 'Thank you! Your message has been sent successfully. I\'ll get back to you soon.' 
-        });
-        // Reset form
-        setFormData({
-          firstName: '',
-          lastName: '',
-          email: '',
-          phone: '',
-          option: '',
-          message: ''
-        });
-      } else {
-        throw new Error(data.error || 'Failed to send message');
-      }
+      // Reset form
+      setFormData({
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        option: '',
+        message: ''
+      });
     } catch (error) {
       console.error('Error:', error);
       setSubmitStatus({ 
@@ -194,17 +182,20 @@ function Contact() {
               })}
             </ul>
 
-            <SocialLinks className={`reveal ${styles.socials}`} linkClassName={styles.socialLink} />
-
             <div className={`reveal ${styles.quickActions}`} data-delay="5">
               <CustomButton text="Book a call" Icon={CalendarDaysIcon} onClick={() => bookCall(clientInfo.bookingUrl)} />
               <CustomButton
-                text="Email me directly"
+                text="Email me"
                 Icon={EnvelopeIcon}
                 variant="ghost"
                 onClick={() => { window.location.href = 'mailto:chanix.webdesigns@gmail.com?subject=Project%20inquiry'; }}
               />
-              <CustomButton text="Download Resume" Icon={ArrowDownTrayIcon} variant="ghost" onClick={openResume} />
+              <CustomButton text="Resume" Icon={ArrowDownTrayIcon} variant="ghost" onClick={openResume} />
+            </div>
+
+            <div className={`reveal ${styles.socialRow}`} data-delay="6">
+              <span className={styles.socialLabel}>Find me on</span>
+              <SocialLinks className={styles.socials} linkClassName={styles.socialLink} />
             </div>
           </div>
 
@@ -218,6 +209,7 @@ function Contact() {
             )}
 
             <CForm onSubmit={handleSubmit} noValidate>
+              <Honeypot />
               <div className={styles.row}>
                 <div className={styles.formGroup}>
                   <label className={styles.formLabel} htmlFor="c-first">First name *</label>

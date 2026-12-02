@@ -75,6 +75,12 @@ function App() {
   const showRest = useAfterFirstPaint();
   useScrollReveal();
 
+  // The build saves a finished copy of each page for crawlers (scripts/prerender.js),
+  // kept hidden while the app loads. React has now replaced it, so show the page.
+  useEffect(() => {
+    document.getElementById('root')?.removeAttribute('data-prerendered');
+  }, []);
+
   return (
     <Router basename={basename}>
       <div className="scroll-progress" aria-hidden="true" />
@@ -86,8 +92,9 @@ function App() {
           <Route path="/" element={
             <>
               <SEO
-                title="Christian Villareal | Frontend Developer & UI/UX Designer"
-                description="Frontend Developer specializing in modern web apps. View my projects in web design, development, and UX/UI. Based in Cebu, Philippines."
+                title="Christian Villareal | Web Designer & Developer"
+                description="I design and build fast, good-looking websites, landing pages and web apps that turn visitors into customers. Based in Cebu, Philippines — working with clients worldwide."
+                imageAlt="Christian Villareal, web designer and developer"
                 keywords="React developer, frontend portfolio, web developer, UI/UX designer, JavaScript, Philippines, Christian Villareal"
                 url="/"
                 type="website"

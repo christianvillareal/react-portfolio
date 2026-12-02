@@ -28,11 +28,14 @@
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
+    "postbuild": "node generate-share-pages.js && node scripts/prerender.js",
     "generate:sitemap": "node generate-sitemap.js",
     "predeploy": "npm run generate:sitemap && npm run build",
     "deploy": "gh-pages -d build -t",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "generate:og-image": "node scripts/make-og-image.js",
+    "generate:icons": "node scripts/make-app-icons.js"
   },
   "eslintConfig": {
     "extends": [

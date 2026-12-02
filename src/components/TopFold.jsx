@@ -19,10 +19,10 @@ const shorten = (t, n) => (t.length > n ? `${t.slice(0, t.lastIndexOf(' ', n))}�
 const stats = [
   { key: 'years', value: 9, label: 'Years of experience', caption: `Since ${CAREER_START}` },
   { key: 'projects', value: null, label: 'Projects completed', caption: 'Web · Brand · Apps' },
-  { key: 'clients', value: clientInfo.happyClients, label: 'Happy clients', caption: '& counting' },
+  // hours, taken from clientInfo.replyTime ('I reply within 24 hours' -> 24)
+  { key: 'reply', value: Number((clientInfo.replyTime.match(/(d+)s*h/i) || [])[1]) || 24, suffix: 'h', label: 'Reply time', caption: 'or sooner' },
 ];
 
-const CLIENT_AVATARS = [1, 2, 3, 4].map((n) => `${process.env.PUBLIC_URL}/images/clients-0${n}.webp`);
 const PROJECT_BARS = [0.35, 0.5, 0.42, 0.62, 0.55, 0.74, 0.68, 0.86, 1];
 
 /* small gradient line icons for the stat cards (24px grid) */
@@ -42,11 +42,10 @@ function StatIcon({ name }) {
         <path d="m3.5 16 8.5 4.5 8.5-4.5" />
       </>
     ),
-    clients: (
+    reply: (
       <>
-        <circle cx="9" cy="8.5" r="3.2" />
-        <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
-        <path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.3c1.6.6 2.7 2.2 3 4.7" />
+        <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z" />
+        <path d="m9 10.2 2 2 4-4" />
       </>
     ),
   };
@@ -87,13 +86,15 @@ function StatVisual({ name, value }) {
       </div>
     );
   }
+  // a 24-hour strip: every hour of the day, from your message to my reply
   return (
-    <div className={styles.statAvatars} aria-hidden="true">
-      {CLIENT_AVATARS.map((src, i) => (
-        <img key={src} src={src} alt="" width={30} height={30} loading="lazy" decoding="async" style={{ '--i': i }} />
-      ))}
-      <span className={styles.avatarMore} style={{ '--i': CLIENT_AVATARS.length }}>
-        +{value - CLIENT_AVATARS.length}
+    <div className={styles.statHours} aria-hidden="true">
+      <span className={styles.hoursTrack}>
+        {Array.from({ length: value }, (_, i) => <span key={i} style={{ '--i': i }} />)}
+      </span>
+      <span className={styles.tlLabels}>
+        <span>You ask</span>
+        <span>I reply</span>
       </span>
     </div>
   );
@@ -105,11 +106,14 @@ const stack = [
 ];
 
 function useTypewriter(words) {
+  // reduced motion (also used when the build saves the page for crawlers): show the first word, no typing
+  const [still] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [index, setIndex] = useState(0);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(still ? words[0] : '');
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (still) return undefined;
     const full = words[index];
     let delay = deleting ? 70 : 120;
     if (!deleting && text === full) delay = 2000;
@@ -126,7 +130,7 @@ function useTypewriter(words) {
     }, delay);
 
     return () => clearTimeout(t);
-  }, [text, deleting, index, words]);
+  }, [still, text, deleting, index, words]);
 
   return text;
 }
@@ -294,7 +298,7 @@ function TopFold() {
               <div className={styles.statMain}>
                 <span className={styles.statValue}>
                   <CountUp end={s.value} />
-                  <span className={styles.statPlus}>+</span>
+                  <span className={styles.statPlus}>{s.suffix || '+'}</span>
                 </span>
                 <span className={styles.statLabel}>{s.label}</span>
               </div>

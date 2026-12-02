@@ -9,6 +9,7 @@ import LaptopShowcase from './LaptopShowcase';
 import PhoneShowcase from './PhoneShowcase';
 import Brands from './Brands';
 import Faq from './Faq';
+import FreeReview from './FreeReview';
 import clientInfo from '../data/clientInfo';
 
 // News brings in Swiper — its own chunk
@@ -19,7 +20,7 @@ const News = lazy(() => import('./News'));
  * paint first (fast LCP on phones); this streams in right after.
  *
  * Story arc: who I am → what I build → proof → range → journey →
- * toolkit → always learning → how I can help → trust → questions → let's talk
+ * toolkit → always learning → how I can help → free review → trust → questions → let's talk
  * Section ids match Header + Footer navigation.
  */
 function HomeSections() {
@@ -37,6 +38,9 @@ function HomeSections() {
         <Suspense fallback={<div style={{ minHeight: 640 }} />}><News /></Suspense>
       </section>
       <section id="services" className="section"><Services /></section>
+      {clientInfo.freeReview?.enabled && (
+        <section id="review" className="section" aria-label="Free website review"><FreeReview /></section>
+      )}
       {clientInfo.testimonials.length > 0 && (
         <section id="clients" className="section"><Clients /></section>
       )}

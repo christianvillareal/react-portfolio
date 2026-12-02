@@ -21,7 +21,28 @@ export function whenElement(id, timeout = 4000) {
 
 export function scrollToSection(id) {
   return whenElement(id).then((el) => {
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!el) return el;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Coming from another page, sections above the target are still loading
+    // (lazy chunks, images) and push it down mid-scroll. Re-aim a few times
+    // until it settles, unless the visitor starts scrolling themselves.
+    const target = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    window.addEventListener('wheel', stop, { passive: true, once: true });
+    window.addEventListener('touchstart', stop, { passive: true, once: true });
+    window.addEventListener('keydown', stop, { once: true });
+    [700, 1400, 2200, 3200].forEach((ms, i, all) => setTimeout(() => {
+      if (!stopped && Math.abs(el.getBoundingClientRect().top - target) > 24) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (i === all.length - 1) {
+        window.removeEventListener('wheel', stop);
+        window.removeEventListener('touchstart', stop);
+        window.removeEventListener('keydown', stop);
+      }
+    }, ms));
     return el;
   });
 }

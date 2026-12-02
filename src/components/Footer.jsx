@@ -15,10 +15,11 @@ const navLinks = [
   { name: 'Skills', id: 'skills' },
   { name: 'Reading', id: 'news' },
   { name: 'Services', id: 'services' },
+  { name: 'Free review', id: 'review' },
   { name: 'Testimonials', id: 'clients' },
   { name: 'FAQ', id: 'faq' },
   { name: 'Contact', id: 'contact' },
-].filter((l) => l.id !== 'clients' || clientInfo.testimonials.length);
+].filter((l) => (l.id !== 'clients' || clientInfo.testimonials.length) && (l.id !== 'review' || clientInfo.freeReview?.enabled));
 
 function Footer() {
   const currentYear = new Date().getFullYear();
@@ -51,7 +52,7 @@ function Footer() {
               onClick={() => scrollToSection('home')}
             />
             <p className={styles.tagline}>
-              Front-end developer &amp; UI/UX designer crafting fast, clean and honest web experiences.
+              Web designer &amp; developer building fast, good-looking websites that turn visitors into customers.
             </p>
             <SocialLinks className={styles.socials} linkClassName={styles.socialLink} />
           </div>

@@ -7,7 +7,8 @@
  */
 
 const clientInfo = {
-  // Hero status pill + "I reply within…" lines across the page
+  // Hero status pill + "I reply within…" lines across the page.
+  // The number of hours here also drives the hero "Reply time" stat card.
   availability: 'Booking new projects',
   replyTime: 'I reply within 24 hours',
 
@@ -20,12 +21,10 @@ const clientInfo = {
     linkedin: 'https://www.linkedin.com/in/christianvillareal1998',
     github: 'https://github.com/christianvillareal',
     upwork: '',    // e.g. 'https://www.upwork.com/freelancers/~your-id'
-    behance: '',
+    behance: 'https://www.behance.net/christianvillareal',
     dribbble: '',
+    facebook: 'https://www.facebook.com/Chanix.Lee/',
   },
-
-  // Real numbers only — shown in the hero stat cards.
-  happyClients: 35,
 
   /*
    * Brands / companies you've worked for. Shows a "Trusted by" strip under
@@ -47,6 +46,17 @@ const clientInfo = {
    *   }
    */
   testimonials: [],
+
+  /*
+   * "Free website review" offer — a section after Services with a short form.
+   * Requests arrive in your inbox like contact messages (subject "Free website review").
+   * Set enabled: false to hide the section.
+   */
+  freeReview: {
+    enabled: true,
+    turnaround: 'within 3 business days',
+    checks: ['First impression & design', 'Mobile experience', 'Loading speed', 'SEO basics', 'Calls-to-action & conversions'],
+  },
 
   // How a project runs — shown under Services.
   process: [
