@@ -1,13 +1,13 @@
 {
   "files": {
-    "main.css": "/react-portfolio/static/css/main.f49777ed.css",
-    "main.js": "/react-portfolio/static/js/main.1bfa4161.js",
-    "static/css/419.db30baae.chunk.css": "/react-portfolio/static/css/419.db30baae.chunk.css",
+    "main.css": "/react-portfolio/static/css/main.00fb6459.css",
+    "main.js": "/react-portfolio/static/js/main.59216532.js",
+    "static/css/419.aaf7744e.chunk.css": "/react-portfolio/static/css/419.aaf7744e.chunk.css",
     "static/js/419.de903186.chunk.js": "/react-portfolio/static/js/419.de903186.chunk.js",
-    "static/css/297.3ee9b326.chunk.css": "/react-portfolio/static/css/297.3ee9b326.chunk.css",
+    "static/css/297.ae492f55.chunk.css": "/react-portfolio/static/css/297.ae492f55.chunk.css",
     "static/js/297.a9c8733b.chunk.js": "/react-portfolio/static/js/297.a9c8733b.chunk.js",
     "static/js/453.9415623e.chunk.js": "/react-portfolio/static/js/453.9415623e.chunk.js",
-    "static/css/188.b2bbf44d.chunk.css": "/react-portfolio/static/css/188.b2bbf44d.chunk.css",
+    "static/css/188.cab30c10.chunk.css": "/react-portfolio/static/css/188.cab30c10.chunk.css",
     "static/js/188.420b7cc2.chunk.js": "/react-portfolio/static/js/188.420b7cc2.chunk.js",
     "static/js/510.b8ecb02f.chunk.js": "/react-portfolio/static/js/510.b8ecb02f.chunk.js",
     "static/js/560.fc8016b7.chunk.js": "/react-portfolio/static/js/560.fc8016b7.chunk.js",
@@ -22,14 +22,14 @@
     "static/js/459.1123ccc4.chunk.js": "/react-portfolio/static/js/459.1123ccc4.chunk.js",
     "static/js/463.8b7b65d3.chunk.js": "/react-portfolio/static/js/463.8b7b65d3.chunk.js",
     "index.html": "/react-portfolio/index.html",
-    "main.f49777ed.css.map": "/react-portfolio/static/css/main.f49777ed.css.map",
-    "main.1bfa4161.js.map": "/react-portfolio/static/js/main.1bfa4161.js.map",
-    "419.db30baae.chunk.css.map": "/react-portfolio/static/css/419.db30baae.chunk.css.map",
+    "main.00fb6459.css.map": "/react-portfolio/static/css/main.00fb6459.css.map",
+    "main.59216532.js.map": "/react-portfolio/static/js/main.59216532.js.map",
+    "419.aaf7744e.chunk.css.map": "/react-portfolio/static/css/419.aaf7744e.chunk.css.map",
     "419.de903186.chunk.js.map": "/react-portfolio/static/js/419.de903186.chunk.js.map",
-    "297.3ee9b326.chunk.css.map": "/react-portfolio/static/css/297.3ee9b326.chunk.css.map",
+    "297.ae492f55.chunk.css.map": "/react-portfolio/static/css/297.ae492f55.chunk.css.map",
     "297.a9c8733b.chunk.js.map": "/react-portfolio/static/js/297.a9c8733b.chunk.js.map",
     "453.9415623e.chunk.js.map": "/react-portfolio/static/js/453.9415623e.chunk.js.map",
-    "188.b2bbf44d.chunk.css.map": "/react-portfolio/static/css/188.b2bbf44d.chunk.css.map",
+    "188.cab30c10.chunk.css.map": "/react-portfolio/static/css/188.cab30c10.chunk.css.map",
     "188.420b7cc2.chunk.js.map": "/react-portfolio/static/js/188.420b7cc2.chunk.js.map",
     "510.b8ecb02f.chunk.js.map": "/react-portfolio/static/js/510.b8ecb02f.chunk.js.map",
     "560.fc8016b7.chunk.js.map": "/react-portfolio/static/js/560.fc8016b7.chunk.js.map",
@@ -45,7 +45,7 @@
     "463.8b7b65d3.chunk.js.map": "/react-portfolio/static/js/463.8b7b65d3.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.f49777ed.css",
-    "static/js/main.1bfa4161.js"
+    "static/css/main.00fb6459.css",
+    "static/js/main.59216532.js"
   ]
 }
