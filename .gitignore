@@ -27,3 +27,6 @@ yarn-error.log*
 /.next
 /out
 /.cache
+
+# secrets — never commit
+.env

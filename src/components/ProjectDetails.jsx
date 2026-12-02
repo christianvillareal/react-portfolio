@@ -1,9 +1,8 @@
 // ProjectDetails.jsx - With Proper Rich Text Rendering
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { CContainer, CRow, CCol } from '@coreui/react';
-import Link from 'next/link';
-import { plainText } from '../lib/site';
-
+import { useParams, useNavigate } from 'react-router-dom';
+import { createClient } from 'contentful';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation } from 'swiper/modules';
 import { documentToReactComponents } from '@contentful/rich-text-react-renderer';
@@ -11,10 +10,19 @@ import { BLOCKS, MARKS, INLINES } from '@contentful/rich-text-types';
 import styles from '../css/ProjectDetails.module.css';
 
 import SEO from './SEO';
+import CtaBand from './ui/CtaBand';
+import { hireMe, scrollToSection } from '../utils/cta';
+import { richTextToPlain, excerpt, shareImage } from '../utils/contentText';
 
 // Import Swiper styles
+import 'swiper/css';
+import 'swiper/css/navigation';
 
-
+// Contentful client setup
+const client = createClient({
+  space: '7wddt967mgfr',
+  accessToken: 'HDc3S_flilPqMp3DMm0LTOMpUWIhlDnLdjeTn8nyekY',
+});
 
 const particleOptions = {
   fullScreen: false,
@@ -26,10 +34,10 @@ const particleOptions = {
   fpsLimit: 60,
   particles: {
     color: {
-      value: '#3b82f6',
+      value: '#22d3ee',
     },
     links: {
-      color: '#3b82f6',
+      color: '#22d3ee',
       distance: 150,
       enable: true,
       opacity: 0.2,
@@ -49,7 +57,7 @@ const particleOptions = {
       density: {
         enable: true,
       },
-      value: 80,
+      value: 60,
     },
     opacity: {
       value: 0.5,
@@ -97,14 +105,19 @@ function Particles({ options }) {
   return <div ref={ref} className={styles.particlesWrapper} aria-hidden="true" />;
 }
 
-function ProjectDetails({ project }) {
-  const id = project.id;
+function ProjectDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [project, setProject] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [nextProject, setNextProject] = useState(null);
   const swiperRef = useRef(null);
-
+  
   // Lightbox state
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const imageCount = project?.images?.length || 0;
+
 
   // Custom rich text renderer options
   const richTextOptions = {
@@ -151,7 +164,7 @@ function ProjectDetails({ project }) {
   const prevImage = useCallback(() => {
     if (!imageCount) return;
 
-    setCurrentImageIndex((prev) =>
+    setCurrentImageIndex((prev) => 
       prev === 0 ? imageCount - 1 : prev - 1
     );
   }, [imageCount]);
@@ -160,7 +173,7 @@ function ProjectDetails({ project }) {
   const nextImage = useCallback(() => {
     if (!imageCount) return;
 
-    setCurrentImageIndex((prev) =>
+    setCurrentImageIndex((prev) => 
       prev === imageCount - 1 ? 0 : prev + 1
     );
   }, [imageCount]);
@@ -169,7 +182,7 @@ function ProjectDetails({ project }) {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!lightboxOpen) return;
-
+      
       if (e.key === 'Escape') {
         closeLightbox();
       } else if (e.key === 'ArrowLeft') {
@@ -178,33 +191,181 @@ function ProjectDetails({ project }) {
         nextImage();
       }
     };
-
+    
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [closeLightbox, lightboxOpen, nextImage, prevImage]);
 
+  // Fetch project data
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setIsLoading(true);
+
+    client.getEntries({ content_type: 'cvProjects', 'sys.id': id })
+      .then((response) => {
+        if (response.items.length > 0) {
+          const item = response.items[0];
+          
+          const images = item.fields.image?.map(img => `https:${img.fields.file.url}`) || [];
+          const categories = Array.isArray(item.fields.categories) 
+            ? item.fields.categories 
+            : item.fields.categories ? [item.fields.categories] : [];
+          
+          setProject({
+            id: item.sys.id,
+            title: item.fields.title || 'Untitled',
+            description: item.fields.description, // Keep as rich text object
+            categories,
+            images,
+            date: item.fields.date || '',
+            // optional case-study fields on the cvProjects content type
+            // (each one is hidden on the page until it's filled in)
+            client: item.fields.client || '',
+            liveUrl: item.fields.liveUrl || '',
+            duration: item.fields.duration || '',
+            challenge: item.fields.challenge || null, // Long text or Rich text
+            results: Array.isArray(item.fields.results) ? item.fields.results.filter(Boolean) : [],
+            outcome: item.fields.outcome || '',
+          });
+        }
+        setIsLoading(false);
+      })
+      .catch((error) => {
+        console.error('Error fetching project:', error);
+        setIsLoading(false);
+      });
+  }, [id]);
+
+  // "Next project" link at the bottom (same order as the projects grid)
+  useEffect(() => {
+    let cancelled = false;
+    setNextProject(null);
+    client.getEntries({
+      content_type: 'cvProjects',
+      order: '-sys.createdAt,sys.id',
+      select: 'sys.id,fields.title,fields.image,fields.categories',
+      limit: 200,
+    }).then(({ items }) => {
+      if (cancelled || items.length < 2) return;
+      const i = items.findIndex((p) => p.sys.id === id);
+      const next = items[(i + 1) % items.length];
+      const cover = next.fields.image?.[0]?.fields?.file?.url;
+      setNextProject({
+        id: next.sys.id,
+        title: next.fields.title || 'Next project',
+        category: [].concat(next.fields.categories || [])[0] || '',
+        image: cover ? `https:${cover}?w=640&fm=webp&q=70` : '',
+      });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [id]);
+
+  const startSimilar = () => {
+    navigate('/');
+    hireMe('web-development', `Hi Christian, I saw "${project?.title}" in your portfolio and I'd like something similar for my business. `);
+  };
+  const freeReview = () => {
+    navigate('/');
+    scrollToSection('review');
+  };
+
+  if (isLoading) {
+    return (
+      <>
+      <SEO 
+          title="Loading Project | Christian Villareal"
+          description="Loading project details..."
+          url={`/project/${id}`}
+        />
+      <div className={styles.loadingContainer}>
+        <div className={styles.loader}>
+          <div className={styles.spinner}></div>
+          <p>Loading project...</p>
+        </div>
+      </div>
+      </>
+    );
+  }
+
+  if (!project) {
+    return (
+      <>
+       <SEO 
+          title="Project Not Found | Christian Villareal"
+          description="The project you're looking for could not be found."
+          url={`/project/${id}`}
+        />
+      <div className={styles.errorContainer}>
+        <div className={styles.errorContent}>
+          <div className={styles.errorIcon}>🔍</div>
+          <h2>Project Not Found</h2>
+          <p>Sorry, we couldn't find the project you're looking for.</p>
+          <button onClick={() => navigate('/')} className={styles.backHomeBtn}>
+            Back to Home
+          </button>
+        </div>
+      </div>
+      </>
+    );
+  }
+
+  const plainDescription = richTextToPlain(project.description);
+  const challengeText = project.challenge && typeof project.challenge === 'object'
+    ? documentToReactComponents(project.challenge, richTextOptions)
+    : project.challenge;
+  const isCaseStudy = Boolean(project.challenge || project.results.length || project.outcome);
+  const year = project.date ? new Date(project.date).getFullYear() : '';
+  const facts = [
+    project.client && { label: 'Client', value: project.client },
+    project.categories.length > 0 && { label: 'Services', value: project.categories.join(' · ') },
+    project.duration && { label: 'Timeline', value: project.duration },
+    year && { label: 'Year', value: year },
+  ].filter(Boolean);
+
+  // numbered blocks: Challenge → What I did → Result (empty ones are skipped)
+  const blocks = [
+    project.challenge && { key: 'challenge', label: 'The challenge', body: <div className={styles.projectDescription}>{typeof challengeText === 'string' ? <p className={styles.paragraph}>{challengeText}</p> : challengeText}</div> },
+    { key: 'work', label: isCaseStudy ? 'What I did' : 'Project overview', body: <div className={styles.projectDescription}>{documentToReactComponents(project.description, richTextOptions)}</div> },
+    (project.results.length > 0 || project.outcome) && {
+      key: 'result',
+      label: 'The result',
+      body: (
+        <>
+          {project.results.length > 0 && (
+            <ul className={styles.results} aria-label="Results">
+              {project.results.map((r) => <li key={r}>{r}</li>)}
+            </ul>
+          )}
+          {project.outcome && <p className={`${styles.paragraph} ${styles.outcome}`}>{project.outcome}</p>}
+        </>
+      ),
+    },
+  ].filter(Boolean);
+
   return (
     <>
     <SEO
-        title={`${project.title} | Christian Villareal Portfolio`}
-        description={plainText(project.description).substring(0, 160) || `View ${project.title} by Christian Villareal.`}
-        keywords={`${project.categories?.join(', ') || 'project'}, portfolio, React, web design, development`}
-        image={project.images?.[0] || `${process.env.NEXT_PUBLIC_BASE_PATH}/og-image.jpg`}
+        title={`${project.title} | Christian Villareal`}
+        description={excerpt(plainDescription, 160)
+          || `${project.title} — ${project.categories.join(', ') || 'a project'} by Christian Villareal, web designer & developer.`}
+        keywords={`${project.categories?.join(', ') || 'project'}, portfolio, web design, web development`}
+        image={shareImage(project.images?.[0]) || '/og-image.jpg'}
+        imageAlt={project.title}
         url={`/project/${id}`}
         type="article"
       />
-
+      
     <div className={styles.projectDetails}>
       {/* Hero Section with Particles - ONLY in header */}
       <div className={styles.heroSection}>
         <Particles options={particleOptions} />
-
+        
         <div className={styles.heroOverlay}>
           <CContainer>
-            <Link href="/#projects" className={styles.backButton}>
+            <button onClick={() => navigate(-1)} className={styles.backButton}>
               ← Back to Projects
-            </Link>
-            <div className={styles.heroContent}>
+            </button>
+            <div className={`reveal ${styles.heroContent}`} data-delay="1">
               <span className={styles.heroCategory}>
                 {project.categories[0]}
               </span>
@@ -218,6 +379,18 @@ function ProjectDetails({ project }) {
                   })}
                 </div>
               )}
+              {project.liveUrl && (
+                <div className={styles.heroExtras}>
+                  {(
+                    <a className={styles.liveLink} href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                      Visit live site
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M7 17L17 7M17 7H8M17 7V16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </CContainer>
         </div>
@@ -225,7 +398,7 @@ function ProjectDetails({ project }) {
 
       {/* Rest of the content - NO particles */}
       <CContainer>
-        <div className={styles.imageSliderSection}>
+        <div className={`reveal ${styles.imageSliderSection}`} data-anim="zoom">
           <Swiper
             ref={swiperRef}
             modules={[Navigation]}
@@ -246,7 +419,7 @@ function ProjectDetails({ project }) {
           >
             {project.images.map((img, idx) => (
               <SwiperSlide key={idx}>
-                <div
+                <div 
                   className={styles.slideItem}
                   onClick={() => openLightbox(idx)}
                 >
@@ -262,10 +435,10 @@ function ProjectDetails({ project }) {
               </SwiperSlide>
             ))}
           </Swiper>
-
+          
           {project.images.length > 3 && (
             <div className={styles.navigationArrows}>
-              <button
+              <button 
                 className={styles.navArrow}
                 onClick={() => swiperRef.current?.swiper?.slidePrev()}
               >
@@ -273,7 +446,7 @@ function ProjectDetails({ project }) {
                   <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </button>
-              <button
+              <button 
                 className={styles.navArrow}
                 onClick={() => swiperRef.current?.swiper?.slideNext()}
               >
@@ -288,25 +461,55 @@ function ProjectDetails({ project }) {
         <div className={styles.descriptionSection}>
           <CRow className="justify-content-center">
             <CCol lg={10}>
-              <div className={styles.descriptionCard}>
-                <div className={styles.descriptionHeader}>
-                  <span className={styles.descriptionIcon}>📖</span>
-                  <h2>Project Overview</h2>
-                </div>
-                <div className={styles.projectDescription}>
-                  {/* Use rich text renderer instead of plain text */}
-                  {typeof project.description === 'string' ? <p>{project.description}</p> : documentToReactComponents(project.description, richTextOptions)}
-                </div>
+              {facts.length > 0 && (
+                <dl className={`reveal ${styles.facts}`} aria-label="Project at a glance">
+                  {facts.map((f) => (
+                    <div key={f.label} className={styles.fact}>
+                      <dt>{f.label}</dt>
+                      <dd>{f.value}</dd>
+                    </div>
+                  ))}
+                  {project.liveUrl && (
+                    <div className={styles.fact}>
+                      <dt>Live site</dt>
+                      <dd><a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className={styles.hyperlink}>{project.liveUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></dd>
+                    </div>
+                  )}
+                </dl>
+              )}
 
-                <div className={styles.techSection}>
-                  <h3>Technologies Used</h3>
-                  <div className={styles.tagsContainer}>
-                    {project.categories.map((cat, idx) => (
-                      <span key={idx} className={styles.tag}>{cat}</span>
-                    ))}
-                  </div>
-                </div>
+              <div className={styles.caseStudy}>
+                {blocks.map((b, i) => (
+                  <section key={b.key} className={`reveal ${styles.descriptionCard} ${styles.block}`} aria-labelledby={`cs-${b.key}`}>
+                    <div className={styles.descriptionHeader}>
+                      <span className={styles.descriptionIcon}>{blocks.length > 1 ? `0${i + 1}` : '// overview'}</span>
+                      <h2 id={`cs-${b.key}`}>{b.label}</h2>
+                    </div>
+                    {b.body}
+                  </section>
+                ))}
               </div>
+
+              <CtaBand
+                eyebrow="Like what you see?"
+                title="Want a website that works this hard for your business?"
+                text="Tell me about your project and you'll get a clear plan and a fixed quote."
+                primary={{ label: 'Start a similar project', onClick: startSimilar, icon: 'hire' }}
+                secondary={{ label: 'Get a free website review', onClick: freeReview, icon: 'next' }}
+              />
+
+              {nextProject && (
+                <button type="button" className={`reveal ${styles.nextProject}`} onClick={() => navigate(`/project/${nextProject.id}`)}>
+                  {nextProject.image && <img src={nextProject.image} alt="" loading="lazy" />}
+                  <span className={styles.nextText}>
+                    <span className={styles.nextLabel}>Next project{nextProject.category ? ` · ${nextProject.category}` : ''}</span>
+                    <span className={styles.nextTitle}>{nextProject.title}</span>
+                  </span>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" className={styles.nextArrow}>
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              )}
             </CCol>
           </CRow>
         </div>
@@ -320,8 +523,8 @@ function ProjectDetails({ project }) {
               <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
             </svg>
           </button>
-
-          <button
+          
+          <button 
             className={`${styles.lightboxNav} ${styles.lightboxPrev}`}
             onClick={(e) => {
               e.stopPropagation();
@@ -332,10 +535,10 @@ function ProjectDetails({ project }) {
               <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
-
+          
           <div className={styles.lightboxContent} onClick={(e) => e.stopPropagation()}>
-            <img
-              src={project.images[currentImageIndex]}
+            <img 
+              src={project.images[currentImageIndex]} 
               alt={`${project.title} - ${currentImageIndex + 1}`}
               className={styles.lightboxImage}
             />
@@ -346,8 +549,8 @@ function ProjectDetails({ project }) {
               <span className={styles.lightboxTitle}>{project.title}</span>
             </div>
           </div>
-
-          <button
+          
+          <button 
             className={`${styles.lightboxNav} ${styles.lightboxNext}`}
             onClick={(e) => {
               e.stopPropagation();

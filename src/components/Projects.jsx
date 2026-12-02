@@ -1,31 +1,89 @@
-// Project.jsx - With responsive category filter (dropdown on mobile)
-import React, { useState, useEffect, useRef } from 'react';
-import { CContainer, CRow, CCol } from '@coreui/react';
-import Link from 'next/link';
-import { plainText } from '../lib/site';
+// Projects.jsx - Contentful projects with category filter + pagination
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { CContainer } from '@coreui/react';
+import { useNavigate } from 'react-router-dom';
+import { createClient } from 'contentful';
+import SectionHeading from './ui/SectionHeading';
+import CtaBand from './ui/CtaBand';
+import { hireMe, openResume } from '../utils/cta';
 import styles from '../css/Project.module.css';
 
+// Contentful client setup
+const client = createClient({
+  space: '7wddt967mgfr',
+  accessToken: 'HDc3S_flilPqMp3DMm0LTOMpUWIhlDnLdjeTn8nyekY',
+});
 
+async function fetchProjects() {
+  const entries = [];
+  while (true) {
+    const { items, total } = await client.getEntries({
+      content_type: 'cvProjects',
+      order: '-sys.createdAt,sys.id',
+      limit: 100,
+      skip: entries.length,
+    });
+    entries.push(...items);
+    if (entries.length >= total) return entries;
+    if (!items.length) throw new Error('Contentful returned an empty page of projects.');
+  }
+}
 
+// Helper function to extract plain text from Contentful rich text
+const extractDescription = (richText) => {
+  if (!richText) return '';
+  if (typeof richText === 'string') return richText;
 
-function Projects({ initialProjects = [] }) {
-  const projectData = initialProjects.map(p => ({...p, description:plainText(p.description), imageUrl:p.images[0] || ''}));
+  const extractText = (node) => {
+    if (node.nodeType === 'text') return node.value || '';
+    if (node.content) {
+      const text = node.content.map(extractText).join('');
+      // every block (paragraph, heading, list item…) ends with a space so
+      // "Seat Cushion Funnel" + "Melara is…" doesn't become "FunnelMelara is…"
+      return text && node.nodeType !== 'hyperlink' ? `${text} ` : text;
+    }
+    return '';
+  };
 
+  const full = (richText.content || []).map(extractText).join('').replace(/\s+/g, ' ').trim();
+  return full;
+};
+
+// cut at a word boundary
+const truncateText = (text, length = 140) => {
+  if (!text || text.length <= length) return text || '';
+  const cut = text.slice(0, length);
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[,.;:–—-]+$/, '')}…`;
+};
+
+// drop a leading sentence that just repeats the title (common in Contentful entries)
+const stripTitle = (text, title) => {
+  if (!text || !title) return text;
+  const t = title.trim().toLowerCase();
+  return text.toLowerCase().startsWith(t) ? text.slice(t.length).replace(/^[\s:.,–—-]+/, '') : text;
+};
+
+const formatDate = (d) => {
+  if (!d) return '';
+  const date = new Date(d);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+};
+
+const PROJECTS_PER_PAGE = 8; // 4 columns × 2 rows on desktop
+
+function Projects() {
+  const navigate = useNavigate();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [projectLists] = useState(projectData);
-  const [filteredProjects, setFilteredProjects] = useState(projectData);
-  const isLoading = false;
-  const [categories] = useState([...new Set(projectData.flatMap(p => p.categories))]);
-  const categoryScrollRef = useRef(null);
-  const projectsGridRef = useRef(null);
-
-  // Pagination state
+  const [projectLists, setProjectLists] = useState([]);
+  const [filteredProjects, setFilteredProjects] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [categories, setCategories] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [projectsPerPage] = useState(6);
-
-  // Dropdown state for mobile
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const gridRef = useRef(null);
+  const pillsRef = useRef(null);
+  const [pillStyle, setPillStyle] = useState({ opacity: 0 });
 
   // Reset page when category changes
   useEffect(() => {
@@ -39,297 +97,299 @@ function Projects({ initialProjects = [] }) {
         setIsDropdownOpen(false);
       }
     };
-
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Truncate text based on screen size
-  const getTruncateLength = () => 100;
+  useEffect(() => {
+    setIsLoading(true);
 
-  const truncateText = (text, maxLength = null) => {
-    if (!text) return '';
-    const length = maxLength || getTruncateLength();
-    if (text.length <= length) return text;
-    return text.substring(0, length) + '...';
-  };
+    fetchProjects()
+      .then((entries) => {
+        const projectData = entries.map((item) => {
+          const imageUrl = item.fields.image?.[0]?.fields?.file?.url
+            ? `https:${item.fields.image[0].fields.file.url}`
+            : '';
 
-  // Filter projects based on selected category
-  const filterProjects = (category) => {
-    if (category === 'All Designs' || category === 'All') {
-      setFilteredProjects(projectLists);
-    } else {
-      const filtered = projectLists.filter(project =>
-        project.categories && project.categories.includes(category)
-      );
-      setFilteredProjects(filtered);
-    }
-  };
+          let projectCategories = [];
+          if (Array.isArray(item.fields.categories)) {
+            projectCategories = item.fields.categories;
+          } else if (typeof item.fields.categories === 'string') {
+            projectCategories = [item.fields.categories];
+          }
 
-  const handleCatLinks = (index, categoryName) => {
-    setActiveIndex(index);
-    filterProjects(categoryName);
-    setIsDropdownOpen(false); // Close dropdown after selection on mobile
-
-    // Scroll category into view on mobile
-    if (window.innerWidth <= 768 && categoryScrollRef.current) {
-      const activeElement = categoryScrollRef.current.children[index];
-      if (activeElement) {
-        activeElement.scrollIntoView({
-          behavior: 'smooth',
-          block: 'nearest',
-          inline: 'center'
+          return {
+            id: item.sys.id,
+            title: item.fields.title || 'Untitled',
+            description: extractDescription(item.fields.description),
+            categories: projectCategories,
+            imageUrl,
+            date: item.fields.date || '',
+            // optional fields — add them to the cvProjects content type to show results
+            results: Array.isArray(item.fields.results) ? item.fields.results.filter(Boolean) : [],
+          };
         });
-      }
-    }
+
+        setProjectLists(projectData);
+        setFilteredProjects(projectData);
+        setCategories([...new Set(projectData.flatMap((p) => p.categories || []))]);
+        setIsLoading(false);
+      })
+      .catch((error) => {
+        console.error('Error fetching data:', error);
+        setIsLoading(false);
+      });
+  }, []);
+
+  const handleCatLinks = (index, category) => {
+    setActiveIndex(index);
+    setIsDropdownOpen(false);
+    setFilteredProjects(
+      index === 0 ? projectLists : projectLists.filter((p) => p.categories?.includes(category))
+    );
   };
 
-
+  const handleReadMore = (projectId) => navigate(`/project/${projectId}`);
 
   // Pagination logic
-  const indexOfLastProject = currentPage * projectsPerPage;
-  const indexOfFirstProject = indexOfLastProject - projectsPerPage;
+  const indexOfLastProject = currentPage * PROJECTS_PER_PAGE;
+  const indexOfFirstProject = indexOfLastProject - PROJECTS_PER_PAGE;
   const currentProjects = filteredProjects.slice(indexOfFirstProject, indexOfLastProject);
-  const totalPages = Math.ceil(filteredProjects.length / projectsPerPage);
+  const totalPages = Math.ceil(filteredProjects.length / PROJECTS_PER_PAGE);
 
-  // Change page - WITHOUT scrolling to top
-  const paginate = (pageNumber) => {
-    setCurrentPage(pageNumber);
-  };
-
-  // Go to next page - WITHOUT scrolling to top
-  const nextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
+  const goToPage = (page) => {
+    setCurrentPage(page);
+    // keep the grid in view when it is above the fold
+    const top = gridRef.current?.getBoundingClientRect().top;
+    if (top !== undefined && top < 0) {
+      gridRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
-  // Go to previous page - WITHOUT scrolling to top
-  const prevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  // Generate page numbers to display
   const getPageNumbers = () => {
-    const pageNumbers = [];
-    const maxPagesToShow = 5;
-
-    if (totalPages <= maxPagesToShow) {
-      for (let i = 1; i <= totalPages; i++) {
-        pageNumbers.push(i);
-      }
-    } else {
-      if (currentPage <= 3) {
-        for (let i = 1; i <= 4; i++) {
-          pageNumbers.push(i);
-        }
-        pageNumbers.push('...');
-        pageNumbers.push(totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pageNumbers.push(1);
-        pageNumbers.push('...');
-        for (let i = totalPages - 3; i <= totalPages; i++) {
-          pageNumbers.push(i);
-        }
-      } else {
-        pageNumbers.push(1);
-        pageNumbers.push('...');
-        for (let i = currentPage - 1; i <= currentPage + 1; i++) {
-          pageNumbers.push(i);
-        }
-        pageNumbers.push('...');
-        pageNumbers.push(totalPages);
-      }
-    }
-
-    return pageNumbers;
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    if (currentPage <= 3) return [1, 2, 3, 4, '...', totalPages];
+    if (currentPage >= totalPages - 2) return [1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
   };
 
-  const categoryList = ['All Designs', ...categories];
+  const categoryList = ['All', ...categories];
   const currentCategory = categoryList[activeIndex];
 
-  return (
-    <div className={styles.projectsWrapper}>
-      <CContainer>
-        {/* Header Section */}
-        <CRow>
-          <CCol>
-            <h1 className={styles.title}>My Recent Works</h1>
-            <h4 className={`mb-5 ${styles.subtitle}`}>
-              Showcases a collection of my latest projects, highlighting the quality and creativity of my work.
-            </h4>
-          </CCol>
-        </CRow>
+  // slide the highlight pill under the active filter
+  useLayoutEffect(() => {
+    const place = () => {
+      const btn = pillsRef.current?.querySelector(`[data-pill="${activeIndex}"]`);
+      if (!btn || !btn.offsetWidth) return;
+      setPillStyle({ width: btn.offsetWidth, transform: `translateX(${btn.offsetLeft}px)`, opacity: 1 });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [activeIndex, categories.length]);
 
-        {/* Category Filter - Desktop: Horizontal Scroll, Mobile: Dropdown */}
-        <CRow>
-          <CCol className={styles.blueBox}>
-            {/* Desktop View - Horizontal Filter */}
-            <div className={styles.categoryWrapperDesktop}>
-              <ul className={styles.ul} ref={categoryScrollRef}>
-                {categoryList.map((category, index) => (
-                  <li
-                    key={index}
-                    className={`${styles.li} ${activeIndex === index ? styles.active : ''}`}
+  return (
+    <CContainer>
+      <SectionHeading
+        index="01"
+        eyebrow="Selected work"
+        title="Work I'm"
+        highlight="proud of"
+        subtitle="Real projects for real businesses — SaaS websites, e-commerce funnels, brand identities and more. Pick a category to explore."
+      />
+
+      {/* Category Filter - Desktop pills, Mobile dropdown */}
+      <div className={`reveal ${styles.filterBar}`} data-delay="2">
+        <ul className={styles.pills} aria-label="Filter projects by category" ref={pillsRef}>
+          <li className={styles.pillIndicator} style={pillStyle} aria-hidden="true" />
+          {categoryList.map((category, index) => (
+            <li key={category}>
+              <button
+                type="button"
+                data-pill={index}
+                aria-pressed={activeIndex === index}
+                className={`${styles.pill} ${activeIndex === index ? styles.active : ''}`}
+                onClick={() => handleCatLinks(index, category)}
+              >
+                {category}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className={styles.dropdown} ref={dropdownRef}>
+          <button
+            type="button"
+            className={styles.dropdownButton}
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            aria-expanded={isDropdownOpen}
+          >
+            <span><span className={styles.dropdownLabel}>Filter:</span> {currentCategory}</span>
+            <svg className={`${styles.dropdownIcon} ${isDropdownOpen ? styles.rotated : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+
+          {isDropdownOpen && (
+            <ul className={styles.dropdownMenu}>
+              {categoryList.map((category, index) => (
+                <li key={category}>
+                  <button
+                    type="button"
+                    className={`${styles.dropdownItem} ${activeIndex === index ? styles.dropdownActive : ''}`}
                     onClick={() => handleCatLinks(index, category)}
                   >
                     {category}
-                  </li>
-                ))}
-              </ul>
-            </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
-            {/* Mobile View - Dropdown Filter */}
-            <div className={styles.categoryWrapperMobile} ref={dropdownRef}>
+        <span className={styles.count}>
+          {String(filteredProjects.length).padStart(2, '0')} projects
+        </span>
+      </div>
+
+      {isLoading ? (
+        <div className={styles.grid}>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className={styles.skeleton} />
+          ))}
+        </div>
+      ) : filteredProjects.length === 0 ? (
+        <div className={styles.empty}>No projects found in this category.</div>
+      ) : (
+        <>
+          {/* key forces a fresh mount so cards re-animate on filter / page change */}
+          <div className={styles.grid} ref={gridRef} key={`${activeIndex}-${currentPage}`}>
+            {currentProjects.map((project, i) => {
+              const number = String(indexOfFirstProject + i + 1).padStart(2, '0');
+              const date = formatDate(project.date);
+              const desc = truncateText(stripTitle(project.description, project.title), 120);
+              const thumb = project.imageUrl ? `${project.imageUrl}?w=720&fm=webp&q=80` : '';
+
+              return (
+                <div
+                  key={project.id}
+                  className={`reveal card-glass spot ${styles.card}`}
+                  data-delay={(i % 4) + 1}
+                  onClick={() => handleReadMore(project.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleReadMore(project.id);
+                    }
+                  }}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`${project.title} — view case study`}
+                >
+                  <div className={styles.imageContainer}>
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        className={styles.image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          // fall back to the original asset if image params aren't supported
+                          if (e.currentTarget.src !== project.imageUrl) e.currentTarget.src = project.imageUrl;
+                        }}
+                      />
+                    )}
+                    <span className={styles.number} aria-hidden="true">{number}</span>
+                    {project.results.length > 0 && (
+                      <span className={styles.result}>{project.results[0]}</span>
+                    )}
+                    <span className={styles.hoverCta} aria-hidden="true">
+                      View case study
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                        <path d="M7 17L17 7M17 7H8M17 7V16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                  </div>
+
+                  <div className={styles.info}>
+                    <div className={styles.meta}>
+                      {project.categories?.length > 0 && (
+                        <span className={styles.category}>{project.categories[0]}</span>
+                      )}
+                      {date && <span className={styles.date}>{date}</span>}
+                    </div>
+                    <h3 className={styles.name}>{project.title}</h3>
+                    {desc && <p className={styles.description}>{desc}</p>}
+                    <span className={styles.arrow} aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                        <path d="M7 17L17 7M17 7H8M17 7V16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {totalPages > 1 && (
+            <nav className={styles.pagination} aria-label="Projects pagination">
               <button
-                className={styles.dropdownButton}
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                type="button"
+                onClick={() => goToPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                className={styles.pageBtn}
+                aria-label="Previous page"
               >
-                <span>{currentCategory}</span>
-                <svg className={`${styles.dropdownIcon} ${isDropdownOpen ? styles.rotated : ''}`} width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
 
-              {isDropdownOpen && (
-                <ul className={styles.dropdownMenu}>
-                  {categoryList.map((category, index) => (
-                    <li
-                      key={index}
-                      className={`${styles.dropdownItem} ${activeIndex === index ? styles.dropdownActive : ''}`}
-                      onClick={() => handleCatLinks(index, category)}
-                    >
-                      {category}
-                    </li>
-                  ))}
-                </ul>
+              {getPageNumbers().map((page, index) =>
+                page === '...' ? (
+                  <span key={`dots-${index}`} className={styles.dots}>…</span>
+                ) : (
+                  <button
+                    type="button"
+                    key={page}
+                    onClick={() => goToPage(page)}
+                    className={`${styles.pageNumber} ${currentPage === page ? styles.activePage : ''}`}
+                    aria-current={currentPage === page ? 'page' : undefined}
+                  >
+                    {page}
+                  </button>
+                )
               )}
-            </div>
-          </CCol>
-        </CRow>
 
-        {/* Loading State */}
-        {isLoading ? (
-          <CRow className="mt-5">
-            <CCol className="text-center py-5">
-              <div className={styles.loader}>
-                <div className={styles.spinner}></div>
-                <p>Loading projects...</p>
-              </div>
-            </CCol>
-          </CRow>
-        ) : filteredProjects.length === 0 ? (
-          <CRow className="mt-5">
-            <CCol className="text-center py-5">
-              <div className={styles.noProjects}>
-                <p>No projects found in this category.</p>
-              </div>
-            </CCol>
-          </CRow>
-        ) : (
-          <>
-            {/* Projects Grid */}
-            <div ref={projectsGridRef}>
-              <CRow className={styles.projectsGrid}>
-                {currentProjects.map((project) => (
-                  <CCol
-                    key={project.id}
-                    lg={4}
-                    md={6}
-                    sm={12}
-                    xs={6}
-                    className={styles.projectColumn}
-                  >
-                    <div className={styles.projectCard}>
-                      <div className={styles.imageContainer}>
-                        <img
-                          src={project.imageUrl}
-                          className={styles.projectImage}
-                          alt={project.title}
-                          loading="lazy"
-                        />
-                        {project.categories && project.categories.length > 0 && (
-                          <span className={styles.categoryBadge}>
-                            {project.categories[0]}
-                          </span>
-                        )}
-                      </div>
+              <button
+                type="button"
+                onClick={() => goToPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className={styles.pageBtn}
+                aria-label="Next page"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M9 18L15 12L9 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
 
-                      <div className={styles.projectInfo}>
-                        <h4 className={styles.name}>{project.title}</h4>
-                        {project.description && (
-                          <p className={styles.description}>
-                            {truncateText(project.description)}
-                          </p>
-                        )}
-                        <div className={styles.linkWrapper}>
-                          <Link className={styles.readMoreBtn} href={`/project/${project.id}/`}
-                          >
-                            Read More
-                            <svg className={styles.btnIcon} width="16" height="16" viewBox="0 0 24 24" fill="none">
-                              <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  </CCol>
-                ))}
-              </CRow>
-            </div>
+              <span className={styles.pageInfo}>
+                {indexOfFirstProject + 1}–{Math.min(indexOfLastProject, filteredProjects.length)} / {filteredProjects.length}
+              </span>
+            </nav>
+          )}
+        </>
+      )}
 
-            {/* Modern Pagination */}
-            {totalPages > 1 && (
-              <div className={styles.paginationWrapper}>
-                <div className={styles.pagination}>
-                  <button
-                    onClick={prevPage}
-                    disabled={currentPage === 1}
-                    className={`${styles.pageBtn} ${styles.prevBtn} ${currentPage === 1 ? styles.disabled : ''}`}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                      <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span>Prev</span>
-                  </button>
-
-                  <div className={styles.pageNumbers}>
-                    {getPageNumbers().map((page, index) => (
-                      <button
-                        key={index}
-                        onClick={() => typeof page === 'number' && paginate(page)}
-                        className={`${styles.pageNumber} ${currentPage === page ? styles.activePage : ''} ${page === '...' ? styles.dots : ''}`}
-                        disabled={page === '...'}
-                      >
-                        {page}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    onClick={nextPage}
-                    disabled={currentPage === totalPages}
-                    className={`${styles.pageBtn} ${styles.nextBtn} ${currentPage === totalPages ? styles.disabled : ''}`}
-                  >
-                    <span>Next</span>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                      <path d="M9 18L15 12L9 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  </button>
-                </div>
-
-                {/* Page Info */}
-                <div className={styles.pageInfo}>
-                  Showing {indexOfFirstProject + 1} to {Math.min(indexOfLastProject, filteredProjects.length)} of {filteredProjects.length} projects
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CContainer>
-    </div>
+      <CtaBand
+        eyebrow="Like what you see?"
+        title="Let's build something like this for you."
+        text="I take projects from idea to launch — design, development and everything in between."
+        primary={{ label: 'Start a project', onClick: () => hireMe() }}
+        secondary={{ label: 'Download Resume', icon: 'download', onClick: openResume }}
+      />
+    </CContainer>
   );
 }
 

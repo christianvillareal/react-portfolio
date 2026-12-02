@@ -1,222 +1,237 @@
-.clientsSection {
-  padding: 80px 0;
+/* ---------- Header arrows ---------- */
+.navigation {
+    display: flex;
+    gap: 10px;
 }
 
-/* Title Styles */
-.title {
-  color: #0C4A6E;
-  text-align: center;
-  font-size: 2.6rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-bottom: 0.5rem;
+.navBtn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: all .3s var(--ease);
 }
 
-/* Subtitle Styles */
-.subtitle {
-  color: #4a6272;
-  text-align: center;
-  font-size: 1.1rem;
-  font-weight: 400;
-  max-width: 100%;
-  margin-bottom: 48px;
-  line-height: 1.4;
+.navBtn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
 }
 
-/* Clients Grid */
-.clientsGrid {
-  margin-top: 20px;
-}
-
-/* Client Card */
-.clientCard {
-  background: #ffffff;
-  border-radius: 20px;
-  padding: 24px;
-  height: 100%;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-  border: 1px solid #eef2f6;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  z-index: 1;
-}
-
-.clientCard:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.12);
-  z-index: 10;
-}
-
-/* Row 1: Image on left, Quote icon on right */
-.rowTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
-  width: 100%;
-}
-
-/* Client Image - Left side */
-.clientImageWrapper {
-  flex-shrink: 0;
-}
-
-.clientImage {
-  width: 70px;
-  height: 70px;
-  border-radius: 6px;
-  object-fit: cover;
-  transition: all 0.3s ease;
-}
-
-.clientCard:hover .clientImage {
-  border-radius: 6px;
-}
-
-/* Quote Icon - Right side */
-.quoteWrapper {
-  flex-shrink: 0;
-  display: flex;
-  align-items: flex-start;
-}
-
-.quoteIcon {
-    width: 45px;
-    height: 36px;
-    color: #3b8bb3;
+/* ---------- Moving track ----------
+   Full-bleed (breaks out of the container) with faded edges. */
+.viewport {
     position: relative;
-    opacity: 0.6;
-    top: 34px;
+    margin-inline: calc(50% - 50vw);
+    padding: 36px 0 28px;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: pan-y;          /* vertical page scroll still works on touch */
+    user-select: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%);
 }
 
-/* Row 2: Quote Text - Full width */
-.quoteTextWrapper {
-  width: 100%;
-  margin-bottom: 20px;
+.grabbing { cursor: grabbing; }
+
+.track {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    width: max-content;
+    will-change: transform;
 }
 
-.quoteText {
-  font-size: 0.85rem;
-  line-height: 1.6;
-  color: #334155;
-  margin-bottom: 0;
-  font-style: normal;
+/* ---------- Card with focus effect ----------
+   --f is set every frame: 1 = centred (in focus), 0 = off to the side. */
+.card {
+    --f: 0;
+    flex-shrink: 0;
+    width: clamp(290px, 30vw, 390px);
+    margin: 0;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    min-height: 300px;
+    transform: scale(calc(.86 + var(--f) * .14));
+    opacity: calc(.32 + var(--f) * .68);
+    filter: saturate(calc(.35 + var(--f) * .65));
+    border-color: rgba(255, 255, 255, calc(.06 + var(--f) * .1));
+    background:
+        radial-gradient(90% 70% at 50% 0%, rgba(34, 211, 238, calc(var(--f) * .1)), transparent 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+    box-shadow: 0 40px 90px -40px rgba(34, 211, 238, calc(var(--f) * .55));
+    /* the frame loop drives these — no CSS transition on them */
+    transition: none;
 }
 
-/* Row 3: Client Info - Full width */
-.clientInfo {
-  width: 100%;
-  margin-top: auto;
+/* animated gradient edge that fades in only on the focused card */
+.card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(34, 211, 238, .9), rgba(129, 140, 248, .5) 40%, transparent 60%, rgba(192, 132, 252, .7));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: calc(var(--f) * var(--f));
 }
 
-.clientName {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #1f3b4c;
-  margin-bottom: 4px;
+.top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 18px;
 }
 
-.clientRole {
-  font-size: 0.7rem;
-  color: #6b7f8f;
-  margin-bottom: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.stars {
+    display: flex;
+    gap: 2px;
+    color: #fbbf24;
+    filter: drop-shadow(0 0 calc(var(--f) * 6px) rgba(251, 191, 36, .6));
 }
 
-/* Responsive Design */
-@media (max-width: 992px) {
-  .title {
-    font-size: 2.2rem;
-  }
+.stars svg { width: 16px; height: 16px; }
 
-  .subtitle {
-    font-size: 1rem;
-    margin-bottom: 40px;
-  }
-
-  .clientCard {
-    padding: 20px;
-  }
-
-  .clientImage {
-    width: 60px;
-    height: 60px;
-  }
-
-  .quoteIcon {
-    width: 38px;
-    height: 30px;
-  }
-
-  .quoteText {
-    font-size: 0.8rem;
-  }
+.quoteMark {
+    font-family: var(--font-display);
+    font-size: 72px;
+    line-height: .6;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transform: scale(calc(.8 + var(--f) * .3)) rotate(calc((1 - var(--f)) * -12deg));
+    transform-origin: top right;
+    filter: drop-shadow(0 0 calc(var(--f) * 14px) rgba(129, 140, 248, .7));
 }
 
-@media (max-width: 768px) {
-  .clientsSection {
-    padding: 40px 0 10px 0;
-  }
-
-  .title {
-    font-size: 2rem;
-  }
-
-  .subtitle {
-    font-size: 0.95rem;
-    margin-bottom: 32px;
-  }
-
-  .clientCard {
-    padding: 18px;
-  }
-
-  .clientImage {
-    width: 55px;
-    height: 55px;
-  }
-
-  .quoteIcon {
-    width: 34px;
-    height: 27px;
-  }
-
-  .quoteText {
-    font-size: 0.75rem;
-  }
-
-  .clientName {
-    font-size: 0.9rem;
-  }
-
-  .clientRole {
-    font-size: 0.65rem;
-  }
+.quote {
+    margin: 0 0 26px;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text);
+    opacity: calc(.7 + var(--f) * .3);
 }
 
-@media (max-width: 576px) {
-  .clientsSection {
-    padding: 40px 0 10px 0;
-  }
+.person {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
 
-  .title {
-    font-size: 1.8rem;
-  }
-
-  .clientCard {
-    padding: 20px;
-  }
-
-  .clientImage {
-    width: 60px;
-    height: 60px;
+.avatar {
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
-  }
-
-  .clientCard:hover .clientImage {
-    border-radius: 50%;
-  }
+    object-fit: cover;
+    border: 2px solid rgba(34, 211, 238, calc(.15 + var(--f) * .6));
+    box-shadow: 0 0 0 calc(var(--f) * 4px) rgba(34, 211, 238, .12);
+    pointer-events: none;
 }
+
+.name {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.role {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+/* ---------- Dots ---------- */
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 18px;
+}
+
+.dots {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+}
+
+/* arrows beside the dots are for phones only */
+.ctrlBtn { display: none; }
+
+.dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .18);
+    cursor: pointer;
+    transition: width .4s var(--ease), background .3s;
+}
+
+/* invisible 24px hit area around the small dot (touch target size) */
+.dot::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+}
+
+.dot:hover { background: rgba(255, 255, 255, .4); }
+
+.dotActive {
+    width: 28px;
+    background: var(--gradient);
+    box-shadow: 0 0 12px rgba(34, 211, 238, .5);
+}
+
+@media (max-width: 767.98px) {
+    /* the heading arrows sit far from the slider on phones — use the ones by the dots */
+    .navigation { display: none; }
+    .ctrlBtn { display: grid; width: 40px; height: 40px; }
+    .controls { margin-top: 20px; }
+}
+
+@media (max-width: 575.98px) {
+    .card { width: 82vw; padding: 22px; min-height: 0; }
+    .quote { font-size: 15px; }
+    .viewport {
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+    }
+}
+
+.initials {
+    display: grid;
+    place-items: center;
+    background: var(--gradient);
+    color: var(--bg);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.source {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.source:hover { text-decoration: underline; }

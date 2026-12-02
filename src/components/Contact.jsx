@@ -1,6 +1,14 @@
 // src/components/Contact.jsx
-import React, { useState } from 'react';
-import { CContainer, CRow, CCol, CForm, CFormInput, CFormSelect, CFormTextarea } from '@coreui/react';
+import React, { useState, useEffect, useRef } from 'react';
+import { CContainer, CForm, CFormInput, CFormSelect, CFormTextarea } from '@coreui/react';
+import { ArrowDownTrayIcon, CalendarDaysIcon, EnvelopeIcon } from '@heroicons/react/24/solid';
+import SectionHeading from './ui/SectionHeading';
+import CustomButton from './CustomButton';
+import SocialLinks from './ui/SocialLinks';
+import clientInfo from '../data/clientInfo';
+import { PREFILL_EVENT, bookCall, openResume } from '../utils/cta';
+import { sendInquiry, spamFields, wakeBackend } from '../utils/api';
+import Honeypot from './ui/Honeypot';
 import styles from '../css/Contact.module.css';
 
 function Contact() {
@@ -12,14 +20,44 @@ function Contact() {
     option: '',
     message: ''
   });
-
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState({ type: '', message: '' });
+  const [highlight, setHighlight] = useState(false);
+  const formRef = useRef(null);
+  const openedAt = useRef(Date.now());
 
-  // Determine which API URL to use based on environment
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'development'
-    ? 'http://localhost:3001'  // Local backend for development
-    : 'https://portfolio-backend.onrender.com'); // Production backend on Render
+  // "Hire me" / service buttons elsewhere on the page pre-fill the form
+  useEffect(() => {
+    let focusTimer;
+    let glowTimer;
+    const onPrefill = (e) => {
+      const { service, message } = e.detail || {};
+      setFormData((prev) => ({
+        ...prev,
+        option: service || prev.option,
+        // never overwrite something the visitor already typed
+        message: prev.message.trim() ? prev.message : message || prev.message,
+      }));
+      setHighlight(true);
+      clearTimeout(glowTimer);
+      glowTimer = setTimeout(() => setHighlight(false), 1800);
+      // focus the first field once the smooth scroll has landed
+      clearTimeout(focusTimer);
+      focusTimer = setTimeout(() => {
+        formRef.current?.querySelector('#c-first')?.focus({ preventScroll: true });
+      }, 900);
+    };
+    window.addEventListener(PREFILL_EVENT, onPrefill);
+    return () => {
+      window.removeEventListener(PREFILL_EVENT, onPrefill);
+      clearTimeout(focusTimer);
+      clearTimeout(glowTimer);
+    };
+  }, []);
+
+  // the backend may be asleep (Render free plan): start waking it as soon as this section mounts
+  useEffect(() => { wakeBackend(); }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -32,7 +70,7 @@ function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+    
     // Validation
     if (!formData.firstName || !formData.lastName || !formData.email || !formData.option || !formData.message) {
       setSubmitStatus({ type: 'error', message: 'Please fill in all required fields.' });
@@ -48,49 +86,40 @@ function Contact() {
     setSubmitStatus({ type: '', message: '' });
 
     try {
-      const response = await fetch(`${API_URL.replace(/\/$/, '')}/api/contact`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-        signal: AbortSignal.timeout(60000),
-      });
-
-      const data = await response.json().catch(() => null);
-
-      if (response.ok && data?.success === true) {
-        setSubmitStatus({
-          type: 'success',
-          message: 'Thank you! Your message has been sent successfully. I\'ll get back to you soon.'
-        });
-        // Reset form
-        setFormData({
-          firstName: '',
-          lastName: '',
-          email: '',
-          phone: '',
-          option: '',
-          message: ''
-        });
-      } else {
-        throw new Error(data?.error || 'The contact service is unavailable. Please try again later or email chanix.webdesigns@gmail.com.');
-      }
-    } catch (error) {
+      await sendInquiry({ ...formData, ...spamFields(e.target, openedAt.current) });
       setSubmitStatus({
-        type: 'error',
-        message: error instanceof TypeError || error.name === 'TimeoutError'
-          ? 'Unable to reach the contact service. Please try again later or email chanix.webdesigns@gmail.com.'
-          : error.message,
+        type: 'success',
+        message: 'Thank you! Your message has been sent successfully. I\'ll get back to you soon.'
+      });
+      // Reset form
+      setFormData({
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        option: '',
+        message: ''
+      });
+    } catch (error) {
+      console.error('Error:', error);
+      setSubmitStatus({ 
+        type: 'error', 
+        message: `Sorry, there was an error sending your message. ${error.message}` 
       });
     } finally {
       setIsSubmitting(false);
-
+      
+      // Auto-hide success message after 5 seconds
+      setTimeout(() => {
+        if (submitStatus.type === 'success') {
+          setSubmitStatus({ type: '', message: '' });
+        }
+      }, 5000);
     }
   };
 
   const options = [
-    { value: '', label: 'Please Choose an Option' },
+    { value: '', label: 'Choose a service' },
     { value: 'web-design', label: 'Web Design' },
     { value: 'web-development', label: 'Web Development' },
     { value: 'branding', label: 'Branding' },
@@ -98,181 +127,136 @@ function Contact() {
     { value: 'other', label: 'Other' }
   ];
 
+  const contactInfo = [
+    {
+      label: 'Phone',
+      value: '+63 995 577 0369',
+      href: 'tel:+639955770369',
+      icon: <path d="M3 5.5C3 4.12 4.12 3 5.5 3h1.38c.6 0 1.12.4 1.26.98l.9 3.6a1.3 1.3 0 01-.37 1.25l-1.4 1.4a12.5 12.5 0 006.5 6.5l1.4-1.4c.33-.33.8-.46 1.25-.37l3.6.9c.58.14.98.66.98 1.26v1.38c0 1.38-1.12 2.5-2.5 2.5h-1C9.94 21 3 14.06 3 5.5v0z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />,
+    },
+    {
+      label: 'Email',
+      value: 'chanix.webdesigns@gmail.com',
+      href: 'mailto:chanix.webdesigns@gmail.com',
+      icon: <><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.6" /><path d="M4 7l8 6 8-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></>,
+    },
+    {
+      label: 'Location',
+      value: 'Cebu City, Philippines',
+      icon: <><path d="M12 21s-7-6.2-7-11.5a7 7 0 1114 0C19 14.8 12 21 12 21z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><circle cx="12" cy="9.5" r="2.5" stroke="currentColor" strokeWidth="1.6" /></>,
+    },
+  ];
+
   return (
-    <section id="contact" className={styles.contactSection}>
-      <CContainer>
-        <CRow>
-          <CCol md={12}>
-            <h1 className={styles.title}>Let's work together!</h1>
-            <h4 className={styles.subtitle}>
-              I design and code beautifully simple things and I love what I do. Just simple like that!
-            </h4>
-          </CCol>
-        </CRow>
+    <CContainer>
+      <div className={styles.wrapper}>
+        <div className="grid-bg" aria-hidden="true" />
+        <div className={styles.glow} aria-hidden="true" />
 
-        <CRow className={styles.contactGrid}>
-          <CCol lg={6} md={6} xs={12}>
-            <div className={styles.formWrapper}>
-              {/* Status Messages */}
-              {submitStatus.message && (
-                <div role={submitStatus.type === 'error' ? 'alert' : 'status'} className={`${styles.statusMessage} ${styles[submitStatus.type]}`}>
-                  {submitStatus.message}
-                </div>
-              )}
+        <div className={styles.grid}>
+          <div className={styles.intro}>
+            <SectionHeading
+              index={clientInfo.testimonials.length ? '08' : '07'}
+              eyebrow="Let's talk"
+              title="Your project could be"
+              highlight="the next chapter."
+              subtitle={`Planning a website, landing page or app? Tell me about it. ${clientInfo.replyTime}.`}
+            />
 
-              <CForm onSubmit={handleSubmit}>
-                <CRow>
-                  <CCol md={6}>
-                    <div className={styles.formGroup}>
-                      <label className={styles.formLabel}>First Name *</label>
-                      <CFormInput
-                        type="text"
-                        name="firstName"
-                        value={formData.firstName}
-                        onChange={handleChange}
-                        placeholder="Your first name"
-                        className={styles.formInput}
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                  </CCol>
-                  <CCol md={6}>
-                    <div className={styles.formGroup}>
-                      <label className={styles.formLabel}>Last Name *</label>
-                      <CFormInput
-                        type="text"
-                        name="lastName"
-                        value={formData.lastName}
-                        onChange={handleChange}
-                        placeholder="Your last name"
-                        className={styles.formInput}
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                  </CCol>
-                </CRow>
+            <ul className={styles.infoList}>
+              {contactInfo.map((item, i) => {
+                const Tag = item.href ? 'a' : 'div';
+                return (
+                  <li key={item.label} className="reveal" data-delay={i + 2}>
+                    <Tag className={styles.infoItem} {...(item.href ? { href: item.href } : {})}>
+                      <span className={styles.infoIcon}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">{item.icon}</svg>
+                      </span>
+                      <span>
+                        <span className={styles.infoLabel}>{item.label}</span>
+                        <span className={styles.infoValue}>{item.value}</span>
+                      </span>
+                    </Tag>
+                  </li>
+                );
+              })}
+            </ul>
 
-                <CRow>
-                  <CCol md={6}>
-                    <div className={styles.formGroup}>
-                      <label className={styles.formLabel}>Email *</label>
-                      <CFormInput
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        placeholder="your@email.com"
-                        className={styles.formInput}
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                  </CCol>
-                  <CCol md={6}>
-                    <div className={styles.formGroup}>
-                      <label className={styles.formLabel}>Phone</label>
-                      <CFormInput
-                        type="tel"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handleChange}
-                        placeholder="Phone Number"
-                        className={styles.formInput}
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                  </CCol>
-                </CRow>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Service Option *</label>
-                  <CFormSelect
-                    name="option"
-                    value={formData.option}
-                    onChange={handleChange}
-                    className={styles.formSelect}
-                    options={options}
-                    disabled={isSubmitting}
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Message *</label>
-                  <CFormTextarea
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
-                    placeholder="Your message here..."
-                    rows={5}
-                    className={styles.formTextarea}
-                    disabled={isSubmitting}
-                  />
-                </div>
-
-                <button type="submit" className={styles.sendButton} disabled={isSubmitting}>
-                  {isSubmitting ? 'Sending...' : 'Send Message'}
-                  {!isSubmitting && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  )}
-                </button>
-              </CForm>
+            <div className={`reveal ${styles.quickActions}`} data-delay="5">
+              <CustomButton text="Book a call" Icon={CalendarDaysIcon} onClick={() => bookCall(clientInfo.bookingUrl)} />
+              <CustomButton
+                text="Email me"
+                Icon={EnvelopeIcon}
+                variant="ghost"
+                onClick={() => { window.location.href = 'mailto:chanix.webdesigns@gmail.com?subject=Project%20inquiry'; }}
+              />
+              <CustomButton text="Resume" Icon={ArrowDownTrayIcon} variant="ghost" onClick={openResume} />
             </div>
-          </CCol>
 
-          <CCol lg={6} md={6} xs={12} className="my-auto">
-            <div className={styles.infoWrapper}>
-              <div>
-                <div className={styles.infoItem}>
-                  <div className={styles.infoIcon}>
-                    <img
-                      src={`${process.env.NEXT_PUBLIC_BASE_PATH}/images/call-icon.png`}
-                      alt="Phone Icon"
-                      width={24}
-                      height={24}
-                    />
-                  </div>
-                  <div className={styles.infoContent}>
-                    <h6 className={styles.infoLabel}>Phone:</h6>
-                    <p className={styles.infoValue}>+63 995 577 0369</p>
-                  </div>
+            <div className={`reveal ${styles.socialRow}`} data-delay="6">
+              <span className={styles.socialLabel}>Find me on</span>
+              <SocialLinks className={styles.socials} linkClassName={styles.socialLink} />
+            </div>
+          </div>
+
+          <div className={`reveal ${styles.formWrapper}`} data-anim="right" data-delay="2" ref={formRef}>
+            {/* glow lives on a child: changing the .reveal element's own class would wipe its `in` state */}
+            <span className={`${styles.formGlow} ${highlight ? styles.formGlowOn : ''}`} aria-hidden="true" />
+            {submitStatus.message && (
+              <div className={`${styles.statusMessage} ${styles[submitStatus.type]}`} role="status">
+                {submitStatus.message}
+              </div>
+            )}
+
+            <CForm onSubmit={handleSubmit} noValidate>
+              <Honeypot />
+              <div className={styles.row}>
+                <div className={styles.formGroup}>
+                  <label className={styles.formLabel} htmlFor="c-first">First name *</label>
+                  <CFormInput id="c-first" type="text" name="firstName" value={formData.firstName} onChange={handleChange} placeholder="Juan" className={styles.formInput} disabled={isSubmitting} />
                 </div>
-
-                <div className={styles.infoItem}>
-                  <div className={styles.infoIcon}>
-                    <img
-                      src={`${process.env.NEXT_PUBLIC_BASE_PATH}/images/message-icon.png`}
-                      alt="Email Icon"
-                      width={24}
-                      height={24}
-                    />
-                  </div>
-                  <div className={styles.infoContent}>
-                    <h6 className={styles.infoLabel}>Email:</h6>
-                    <p className={styles.infoValue}>chanix.webdesigns@gmail.com</p>
-                  </div>
-                </div>
-
-                <div className={styles.infoItem}>
-                  <div className={styles.infoIcon}>
-                    <img
-                      src={`${process.env.NEXT_PUBLIC_BASE_PATH}/images/map-icon.png`}
-                      alt="Map Icon"
-                      width={24}
-                      height={24}
-                    />
-                  </div>
-                  <div className={styles.infoContent}>
-                    <h6 className={styles.infoLabel}>Located:</h6>
-                    <p className={styles.infoValue}>Cebu City, Philippines.</p>
-                  </div>
+                <div className={styles.formGroup}>
+                  <label className={styles.formLabel} htmlFor="c-last">Last name *</label>
+                  <CFormInput id="c-last" type="text" name="lastName" value={formData.lastName} onChange={handleChange} placeholder="Dela Cruz" className={styles.formInput} disabled={isSubmitting} />
                 </div>
               </div>
-            </div>
-          </CCol>
-        </CRow>
-      </CContainer>
-    </section>
+
+              <div className={styles.row}>
+                <div className={styles.formGroup}>
+                  <label className={styles.formLabel} htmlFor="c-email">Email *</label>
+                  <CFormInput id="c-email" type="email" name="email" value={formData.email} onChange={handleChange} placeholder="you@company.com" className={styles.formInput} disabled={isSubmitting} />
+                </div>
+                <div className={styles.formGroup}>
+                  <label className={styles.formLabel} htmlFor="c-phone">Phone</label>
+                  <CFormInput id="c-phone" type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="Optional" className={styles.formInput} disabled={isSubmitting} />
+                </div>
+              </div>
+
+              <div className={styles.formGroup}>
+                <label className={styles.formLabel} htmlFor="c-option">Service *</label>
+                <CFormSelect id="c-option" name="option" value={formData.option} onChange={handleChange} className={styles.formInput} options={options} disabled={isSubmitting} />
+              </div>
+
+              <div className={styles.formGroup}>
+                <label className={styles.formLabel} htmlFor="c-message">Message *</label>
+                <CFormTextarea id="c-message" name="message" value={formData.message} onChange={handleChange} placeholder="Tell me a little about your project..." rows={5} className={styles.formInput} disabled={isSubmitting} />
+              </div>
+
+              <button type="submit" className={styles.sendButton} disabled={isSubmitting}>
+                <span>{isSubmitting ? 'Sending…' : 'Send message'}</span>
+                {isSubmitting ? (
+                  <span className={styles.spinner} aria-hidden="true" />
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M7 17L17 7M17 7H8M17 7V16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </button>
+            </CForm>
+          </div>
+        </div>
+      </div>
+    </CContainer>
   );
 }
 

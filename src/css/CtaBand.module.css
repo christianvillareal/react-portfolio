@@ -1,0 +1,93 @@
+.band {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    margin-top: 48px;
+    padding: 28px 32px;
+    border-radius: 24px;
+    border: 1px solid var(--border-strong);
+    background:
+        linear-gradient(120deg, rgba(34, 211, 238, 0.07), rgba(129, 140, 248, 0.05) 45%, rgba(192, 132, 252, 0.04)),
+        rgba(255, 255, 255, 0.02);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.glow {
+    position: absolute;
+    z-index: -1;
+    width: 320px;
+    height: 320px;
+    right: -80px;
+    top: -160px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(34, 211, 238, 0.22), transparent);
+    filter: blur(20px);
+    pointer-events: none;
+}
+
+.copy { max-width: 620px; }
+
+.eyebrow {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+.text {
+    margin: 8px 0 0;
+    font-size: 15px;
+    color: var(--text-muted);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+/* lighter version: no box, just a centered row */
+.compact {
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    border: 0;
+    background: none;
+    padding: 0;
+    gap: 18px;
+}
+
+.compact .copy { max-width: 560px; }
+.compact .glow { display: none; }
+
+@media (max-width: 767.98px) {
+    .band {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 24px 22px;
+        gap: 20px;
+    }
+    .compact { align-items: center; }
+    .actions { width: 100%; }
+    .actions > button { flex: 1 1 auto; justify-content: center; }
+}
+
+@media (max-width: 575.98px) {
+    .band { margin-top: 32px; }
+}

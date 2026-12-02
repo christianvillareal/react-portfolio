@@ -1,0 +1,33 @@
+<!doctype html>
+<!--
+  Source for the app icons (favicon, home-screen icons).
+  Regenerate with:  node scripts/make-app-icons.js
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 512px; height: 512px; overflow: hidden; background: #07090d; }
+  .tile {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(360px 300px at 80% 10%, rgba(34, 211, 238, .35), transparent 70%),
+      radial-gradient(360px 300px at 10% 100%, rgba(129, 140, 248, .35), transparent 70%),
+      #0b0e14;
+  }
+  /* the round "CV" mark is the left square of logo-white.png (57px tall) */
+  .mark {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 340px; height: 340px;
+    transform: translate(-50%, -50%);
+    background: url('../public/images/logo-white.png') no-repeat 0 50% / auto 100%;
+  }
+</style>
+</head>
+<body>
+  <div class="tile"></div>
+  <div class="mark"></div>
+</body>
+</html>
